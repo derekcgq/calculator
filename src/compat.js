@@ -205,6 +205,7 @@ function compatFormHtml() {
     <label>${L('Gender', '性别')}<select id="c-gender"><option value="m">${T('male')}</option><option value="f">${T('female')}</option></select></label>
     <label>${L('Birthplace', '出生地')}<select id="c-place">${places}</select></label>
     <label>${L('Longitude °E', '经度 °E')}<input type="number" step="0.01" id="c-lon"></label>
+    <label>${L('Latitude °N', '纬度 °N')}<input type="number" step="0.01" id="c-lat"></label>
     <label>${L('UTC offset at birth', '出生时区')}<input type="number" step="0.25" id="c-tz"></label>
   </div>
   <button class="btn" id="c-go">${L('Check compatibility', '查看合盘')}</button> <button class="btn ghost" id="c-swap" type="button" title="${L('Make them the main chart and put yourself in this form', '把对方设为主盘，并把你自己放入此表单')}">⇄ ${L('Swap you ↔ them', '互换 你↔对方')}</button> <span id="c-err" class="small" style="color:var(--warn)"></span>
@@ -212,15 +213,15 @@ function compatFormHtml() {
 }
 function initCompat() {
   $('#tab-compat').innerHTML = compatFormHtml();
-  const cp = () => { const p = PRESETS[$('#c-place').value]; if (p.lon !== null) $('#c-lon').value = p.lon;
+  const cp = () => { const p = PRESETS[$('#c-place').value]; if (p.lon !== null) $('#c-lon').value = p.lon; if (p.lat !== undefined) $('#c-lat').value = p.lat;
     if (p.tz !== null) { const v = $('#c-date').value.split('-').map(Number); const hz = v.length === 3 ? histTz($('#c-place').value, ...v) : null; $('#c-tz').value = +(hz !== null ? hz : p.tz).toFixed(3); }
-    $('#c-lon').readOnly = $('#c-place').value !== 'custom'; };
+    $('#c-lon').readOnly = $('#c-lat').readOnly = $('#c-place').value !== 'custom'; };
   $('#c-place').onchange = cp; $('#c-date').onchange = cp;
   $('#c-notime').onchange = () => { $('#c-time').disabled = $('#c-notime').checked; };
   let s = null; try { s = JSON.parse(localStorage.getItem('fp-compat') || 'null'); } catch (e) {}
   if (s) { ['purpose','name','date','time','gender','place'].forEach(k => { if (s[k] !== undefined) $('#c-' + k).value = s[k]; }); $('#c-notime').checked = !!s.notime; $('#c-time').disabled = !!s.notime; }
   else $('#c-place').value = 'sg';
-  cp(); if (s && s.place === 'custom') { $('#c-lon').value = s.lon; $('#c-tz').value = s.tz; }
+  cp(); if (s && s.place === 'custom') { $('#c-lon').value = s.lon; $('#c-tz').value = s.tz; if (s.lat !== undefined) $('#c-lat').value = s.lat; }
   $('#c-go').onclick = runCompat;
   $('#c-swap').onclick = swapCompat;
   $('#c-purpose').onchange = () => { if (STATE && STATE.compatB) runCompat(); };
@@ -231,15 +232,15 @@ function swapCompat() {
   const d = $('#c-date').value, notime = $('#c-notime').checked;
   if (!d || (!notime && !$('#c-time').value)) { $('#c-err').textContent = L('Enter their birth details first, then swap.', '请先填写对方的出生信息，再互换。'); return; }
   // snapshot both people
-  const them = {name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, tz: $('#c-tz').value};
-  const me = {name: $('#pname').value, date: $('#bdate').value, time: $('#btime').value, notime: $('#notime').checked, gender: $('#gender').value, place: $('#place').value, lon: $('#lon').value, tz: $('#tz').value};
+  const them = {name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, lat: $('#c-lat').value, tz: $('#c-tz').value};
+  const me = {name: $('#pname').value, date: $('#bdate').value, time: $('#btime').value, notime: $('#notime').checked, gender: $('#gender').value, place: $('#place').value, lon: $('#lon').value, lat: $('#lat').value, tz: $('#tz').value};
   // their details become the main form
   $('#pname').value = them.name; $('#bdate').value = them.date; $('#btime').value = them.time; $('#notime').checked = them.notime; $('#btime').disabled = them.notime;
   $('#gender').value = them.gender; $('#place').value = them.place;
   setPreset();
-  if (them.place === 'custom') { $('#lon').value = them.lon; $('#tz').value = them.tz; }
+  if (them.place === 'custom') { $('#lon').value = them.lon; $('#tz').value = them.tz; $('#lat').value = them.lat; }
   // yours go into the compare form (initCompat reloads it from storage after calculate)
-  try { localStorage.setItem('fp-compat', JSON.stringify({purpose: $('#c-purpose').value, name: me.name, date: me.date, time: me.time, notime: me.notime, gender: me.gender, place: me.place, lon: me.lon, tz: me.tz})); } catch (e) {}
+  try { localStorage.setItem('fp-compat', JSON.stringify({purpose: $('#c-purpose').value, name: me.name, date: me.date, time: me.time, notime: me.notime, gender: me.gender, place: me.place, lon: me.lon, lat: me.lat, tz: me.tz})); } catch (e) {}
   calculate(false);
 }
 function runCompat() {
@@ -247,7 +248,7 @@ function runCompat() {
   const d = $('#c-date').value, notime = $('#c-notime').checked, t = notime ? '12:00' : $('#c-time').value;
   if (!d || !t) { $('#c-err').textContent = L('Enter their birth date (and time, or tick "Time unknown").', '请输入对方的出生日期（和时间，或勾选“时间不详”）。'); return; }
   $('#c-err').textContent = '';
-  const v = {purpose: $('#c-purpose').value, name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, tz: $('#c-tz').value};
+  const v = {purpose: $('#c-purpose').value, name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, lat: $('#c-lat').value, tz: $('#c-tz').value};
   try { localStorage.setItem('fp-compat', JSON.stringify(v)); } catch (e) {}
   const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: STATE.inp.useTST, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule};
   const B = computeBazi(inB);
@@ -268,9 +269,10 @@ function runCompat() {
       } catch (e) {}
     });
   }
-  renderCompat(r, B, v, all, notime, slots);
+  const cA = wBirthChart(STATE.inp, STATE.inp.lat), cB = wBirthChart({...inB, noHour: notime}, parseFloat(v.lat));
+  renderCompat(r, B, v, all, notime, slots, westernCompatHtml(cA, cB, v.purpose, v.name || L('Them', '对方'), notime));
 }
-function renderCompat(r, B, v, all, notime, slots) {
+function renderCompat(r, B, v, all, notime, slots, westHtml) {
   const A = STATE.bazi;
   const nm = esc(v.name || L('Them', '对方'));
   const mini = (X, who) => `<div class="cmini"><div class="lbl">${who}</div><div>${X.pillars.map((p, i) => (i === 3 && notime && who === nm) ? '<span class="muted">??</span>' : `${ch(p.gan)}${ch(p.zhi)}`).join(' ')}</div><div class="small x-expert">DM ${ch(X.dm)} ${EL_EN[X.dmEl]} · ${X.label.split(' ')[0]} ${X.label.split(' ').slice(1).join(' ')} · needs ${X.favourable.map(e => EL_EN[e]).join('/')}</div></div>`;
@@ -293,6 +295,7 @@ function renderCompat(r, B, v, all, notime, slots) {
     h += `<div class="card x-expert"><h4>${secLabel(sec)}</h4>${ns.map(n => `<div class="cnote">${tone(n.t === 'info' ? 'info' : n.t)}<div>${esc(n.x)}</div></div>`).join('')}</div>`;
   });
   h += `<p class="muted small x-expert">${L('Method: BaZi 合婚 essentials (Day Master Ten-God role, element exchange, palace-to-palace combinations/clashes weighted by role), Zi Wei year-stem 飞化 between charts, and the Qi Men chart for the current time. Weights shift per role; scores are heuristic.', '方法：八字合婚要点（日主十神角色、五行互补、依关系加权的柱位合冲）、两盘之间的紫微年干飞化，以及此刻的奇门盘。权重随关系而变；分数为经验估算。')}</p>`;
+  h += westHtml || '';
   $('#c-out').innerHTML = h;
   zhScope();
   document.querySelectorAll('.role').forEach(b => b.onclick = () => { $('#c-purpose').value = b.dataset.k; runCompat(); });

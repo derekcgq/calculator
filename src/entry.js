@@ -1,3 +1,4 @@
 import lj from 'lunar-javascript';
 import {astro} from 'iztro';
-window.LJ=lj; window.astro=astro;
+import * as Astronomy from 'astronomy-engine';
+window.LJ=lj; window.astro=astro; window.Astronomy=Astronomy;

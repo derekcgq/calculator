@@ -58,6 +58,9 @@ const PRESETS = {
   ny: {name:'New York', lon:-74.0, tz:-5},
   custom: {name:'Custom…', lon:null, tz:null},
 };
+// Latitude (°N) per place — only the Western Ascendant needs it
+const PRESET_LAT = {"sg": 1.35, "kl": 3.14, "bj": 39.9, "tj": 39.13, "sh": 31.23, "cq": 29.56, "shijiazhuang": 38.04, "taiyuan": 37.87, "hohhot": 40.84, "shenyang": 41.8, "dalian": 38.91, "changchun": 43.82, "harbin": 45.8, "nanjing": 32.06, "suzhou": 31.3, "hangzhou": 30.27, "hefei": 31.82, "fuzhou": 26.07, "xiamen": 24.48, "nanchang": 28.68, "jinan": 36.65, "qingdao": 36.07, "zhengzhou": 34.75, "wuhan": 30.59, "changsha": 28.23, "guangzhou": 23.13, "shenzhen": 22.54, "nanning": 22.82, "haikou": 20.04, "chengdu": 30.57, "guiyang": 26.65, "kunming": 25.04, "lhasa": 29.65, "xian": 34.34, "lanzhou": 36.06, "xining": 36.62, "yinchuan": 38.49, "urumqi": 43.83, "kashgar": 39.47, "hk": 22.32, "mo": 22.2, "tp": 25.03, "jk": -6.21, "bk": 13.76, "tk": 35.68, "sy": -33.87, "ld": 51.51, "ny": 40.71};
+Object.keys(PRESET_LAT).forEach(k => { PRESETS[k].lat = PRESET_LAT[k]; });
 // Mainland China daylight saving 1986-1991 (dates per the IANA tz database)
 const CN_DST = {1986:[[5,4],[9,14]], 1987:[[4,12],[9,13]], 1988:[[4,17],[9,11]], 1989:[[4,16],[9,17]], 1990:[[4,15],[9,16]], 1991:[[4,14],[9,15]]};
 function histTz(preset, y, m, d) {
@@ -85,7 +88,7 @@ function readForm() {
   const [qy, qm, qd] = $('#qdate').value.split('-').map(Number);
   const [qh, qmi] = $('#qtime').value.split(':').map(Number);
   return {
-    wall: [y, m, d, h, mi], tz: parseFloat($('#tz').value), lon: parseFloat($('#lon').value),
+    wall: [y, m, d, h, mi], tz: parseFloat($('#tz').value), lon: parseFloat($('#lon').value), lat: parseFloat($('#lat').value),
     useTST: noHour ? false : $('#tst').checked, noHour, gender: $('#gender').value === 'm' ? 1 : 0, ziRule: $('#zi').value,
     preset: $('#place').value, qwall: [qy, qm, qd, qh, qmi], qtz: parseFloat($('#qtz').value),
     name: $('#pname').value.trim(),
@@ -123,7 +126,7 @@ function calculate(scroll = true) {
   const inp = readForm();
   if (!inp.wall.every(n => !isNaN(n)) || isNaN(inp.tz) || isNaN(inp.lon)) { $('#err').textContent = L('Please complete birth date, time, longitude and UTC offset.', '请填写完整的出生日期、时间、经度和时区。'); return; }
   $('#err').textContent = '';
-  try { localStorage.setItem('fp-input', JSON.stringify({b: $('#bdate').value, t: $('#btime').value, g: $('#gender').value, p: $('#place').value, lon: $('#lon').value, tz: $('#tz').value, nt: $('#notime').checked, tst: $('#tst').checked, zi: $('#zi').value, n: $('#pname').value})); } catch (e) {}
+  try { localStorage.setItem('fp-input', JSON.stringify({b: $('#bdate').value, t: $('#btime').value, g: $('#gender').value, p: $('#place').value, lon: $('#lon').value, lat: $('#lat').value, tz: $('#tz').value, nt: $('#notime').checked, tst: $('#tst').checked, zi: $('#zi').value, n: $('#pname').value})); } catch (e) {}
   const bazi = computeBazi(inp);
   const qUtc = Date.UTC(inp.qwall[0], inp.qwall[1] - 1, inp.qwall[2], inp.qwall[3], inp.qwall[4]) - inp.qtz * 3600e3;
   const queryDate = new Date(qUtc);
@@ -420,8 +423,9 @@ function showTab(name) {
 function setPreset() {
   const p = PRESETS[$('#place').value];
   if (p.lon !== null) $('#lon').value = p.lon;
+  if (p.lat !== undefined) $('#lat').value = p.lat;
   updateTz();
-  $('#lon').readOnly = $('#place').value !== 'custom';
+  $('#lon').readOnly = $('#lat').readOnly = $('#place').value !== 'custom';
   if ($('#place').value === 'custom') $('#adv').open = true;
 }
 function updateTz() {
@@ -459,7 +463,7 @@ function init() {
   if (saved) {
     $('#bdate').value = saved.b; $('#btime').value = saved.t; $('#notime').checked = !!saved.nt; $('#btime').disabled = !!saved.nt; $('#gender').value = saved.g; sel.value = saved.p || 'sg';
     $('#tst').checked = saved.tst !== false; $('#zi').value = saved.zi || '23'; $('#pname').value = saved.n || '';
-    setPreset(); if (saved.p === 'custom') { $('#lon').value = saved.lon; $('#tz').value = saved.tz; }
+    setPreset(); if (saved.p === 'custom') { $('#lon').value = saved.lon; $('#tz').value = saved.tz; if (saved.lat !== undefined) $('#lat').value = saved.lat; }
   } else { sel.value = 'sg'; setPreset(); }
   sel.onchange = setPreset;
   $('#notime').onchange = () => { $('#btime').disabled = $('#notime').checked; };
