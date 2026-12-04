@@ -55,7 +55,7 @@ function baziCards() {
   const bal = b.label.startsWith('Balanced') ? 'good' : (b.ratio < 0.28 || b.ratio > 0.56) ? 'warn' : 'mixed';
   const strengthZh = {Weak:'身弱', 'Slightly weak':'偏弱', Balanced:'中和', 'Slightly strong':'偏强', Strong:'身强'};
   const sLabel = b.label.replace(/\s*[一-鿿]+$/, '');
-  h += card('⚖️', L('Energy balance', '五行能量平衡'), bal, L(`${sLabel} (${(b.ratio * 100).toFixed(0)}% support)`, `${strengthZh[sLabel] || sLabel}（支持度 ${(b.ratio * 100).toFixed(0)}%）`),
+  h += card('⚖️', L('Energy balance', '五行能量平衡'), bal, L(`${sLabel} (${(b.ratio * 100).toFixed(0)}% support)`, `${strengthZh[sLabel] || (b.label.match(/[一-鿿]+$/) || [sLabel])[0]}（支持度 ${(b.ratio * 100).toFixed(0)}%）`),
     `<p>${L(`Strongest element: <b>${EL_EN[sorted[0][1]]}</b> (${Math.round(sorted[0][0] * 100)}%). Weakest: <b>${EL_EN[sorted[4][1]]}</b> (${Math.round(sorted[4][0] * 100)}%).`, `最旺：<b>${EL[sorted[0][1]]}</b>（${Math.round(sorted[0][0] * 100)}%）。最弱：<b>${EL[sorted[4][1]]}</b>（${Math.round(sorted[4][0] * 100)}%）。`)}</p>
      <p>${b.strong ? L('You have plenty of energy — you do best when you spend it on output, money-making and responsibility.', '你能量充足——把力气花在表现、赚钱和承担责任上最好。') : L('You need support more than challenges — learning, allies and rest refill you.', '你更需要支持而非挑战——学习、伙伴和休息能为你充电。')}</p>
      <p>${L('Helpful elements: ', '对你有帮助的五行：')}${b.favourable.map(e => `${elTag(e)} <span class="small">${ELP(e).c}</span>`).join(' ')}</p>

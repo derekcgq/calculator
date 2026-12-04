@@ -37,4 +37,4 @@ Calendar and pillars: [lunar-javascript](https://github.com/6tail/lunar-javascri
 
 ## Note
 
-Strength scores, ratings, compatibility weights and the Supportive / Caution labels are simplified rules of thumb. Schools of practice differ, and the tool does not detect special structures such as 从格. Treat the output as a prompt for reflection, not a prediction.
+Strength scores, ratings, compatibility weights and the Supportive / Caution labels are simplified rules of thumb. Schools of practice differ. Follow structures (从格: 从财, 从杀, 从儿, 从势, 从强 and the 专旺 types) are detected with conservative rules and reverse the favourable elements when found; with no birth time they are only flagged as possible, since the hour pillar can change the verdict. Treat the output as a prompt for reflection, not a prediction.

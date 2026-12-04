@@ -165,6 +165,7 @@ function reportData() {
     ${rpList([0, 1, 2, 3, 4].map((e) => L(`<b>${EL_EN[e]}</b> (${RS(roleOf(dm, e))}): ${rpLevel(sc, e)} · ${sc[e].toFixed(1)}`, `<b>${EL[e]}</b>（${RS(roleOf(dm, e))}）：${rpLevel(sc, e)} · ${sc[e].toFixed(1)}`)))}
     <h4>${L('Day Master strength', '日主强弱')}</h4>
     <p>${L(`${dm} ${EL_EN[dmE]} born in the ${P[1].zhi} month. Overall the chart is <b>${b.label.split(' ')[0]}${b.label.split(' ').length > 2 ? ' ' + b.label.split(' ')[1] : ''}</b>. `, `${dm}${EL[dmE]}生在${P[1].zhi}月，整体为<b>${b.label.split(' ').pop()}</b>。`)}${b.strong ? L('You have your own mind, carry pressure well and take responsibility.', '有主见、扛得住压力、能担当。') : L('You need to pace your energy; the right support (learning, rest, good allies) makes all the difference.', '需要量力而行；有对的支持（学习、休息、好伙伴）就能发挥得很好。')}</p>
+    ${b.follow ? `<p>${followNote(b)}</p>` : ''}
     ${b.climate ? `<p>${L(b.climate.text, b.climate.need === 1 ? '生于冬季（亥子丑），命局偏寒，无论强弱都喜火来调候。' : '生于夏季（巳午未），命局偏燥热，喜水来调候。')}</p>` : ''}
     <h4>${L('Favourable elements', '喜用神')}</h4>
     ${rpList([L(`<b>Favourable: ${fav.map((e) => `${EL_EN[e]} (${RS(roleOf(dm, e))})`).join(', ')}</b>: ${fav.map((e) => RP(roleOf(dm, e))).join('; ')}`, `<b>喜：${fav.map((e) => `${EL[e]}（${RS(roleOf(dm, e))}）`).join('、')}</b>：${fav.map((e) => RP(roleOf(dm, e))).join('；')}`),

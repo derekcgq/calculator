@@ -103,6 +103,7 @@ function readingData() {
   const sl = b.label.replace(/\s*[一-鿿]+$/, '');
   overview += L(`Overall the Day Master is <b>${sl.toLowerCase()}</b> (${(b.ratio * 100).toFixed(0)}% support), so ${b.favourable.map(e => EL_EN[e]).join(' and ')} are your helpful elements.`,
     `整体来说日主<b>${(b.label.match(/[一-鿿]+$/) || [''])[0]}</b>（支持度 ${(b.ratio * 100).toFixed(0)}%），所以${b.favourable.map(e => EL[e]).join('、')}是对你有帮助的五行。`);
+  if (b.follow) overview += ' ' + followNote(b);
   if (b.climate) overview += ' ' + L(b.climate.text, b.climate.need === 1 ? '生于冬季，命局偏寒，需要火来调候。' : '生于夏季，命局燥热，需要水来调候。');
   out.sections.push({title: L('1. Complete BaZi Chart (八字四柱)', '一、完整八字四柱'), html: `<ul>${pl}</ul><p><b>${L('Chart overview:', '命局概览：')}</b> ${overview}</p>`});
 

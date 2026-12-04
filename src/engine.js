@@ -96,6 +96,48 @@ function elementScores(pillars, extra = []) {
 const SEASON_EL = {寅:0,卯:0,巳:1,午:1,申:3,酉:3,亥:4,子:4,辰:2,戌:2,丑:2,未:2};
 const SEASON_MULT = {旺:1.3,相:1.15,休:0.95,囚:0.85,死:0.75};
 const seasonRel = (e, S) => e === S ? '旺' : (S + 1) % 5 === e ? '相' : (e + 1) % 5 === S ? '休' : (e + 2) % 5 === S ? '囚' : '死';
+// ---- Follow structures 从格 ----
+// 从弱 (follow the weak): Day Master almost without support, no Companion or Resource stems, no real root in the branches.
+// 从强 / 专旺 (follow the strong): Day Master overwhelming, no Officer stem and no real Officer root, very little Wealth.
+const ZHUANWANG = [['Straight Wood', '曲直格'], ['Flaring Fire', '炎上格'], ['Sowing Earth', '稼穑格'], ['Reforming Metal', '从革格'], ['Flowing Water', '润下格']];
+function detectFollow(pillars, dm, ratio, seasonal, seasonEl, hourKnown) {
+  const dmE = stemEl(dm), resE = (dmE + 4) % 5, outE = (dmE + 1) % 5, wltE = (dmE + 2) % 5, offE = (dmE + 3) % 5;
+  const others = pillars.filter((p, i) => i !== 2).map((p) => stemEl(p.gan));
+  const rootOf = (els) => pillars.reduce((s, p) => s + HIDDEN[p.zhi].split('').reduce((t, h, k) => t + (els.includes(stemEl(h)) ? HIDDEN_W[HIDDEN[p.zhi].length - 1][k] : 0), 0), 0);
+  const tentative = !hourKnown;
+  if (ratio < 0.18 && !others.some((e) => e === dmE || e === resE) && rootOf([dmE, resE]) < 0.35) {
+    const g = {out: seasonal[outE], wlt: seasonal[wltE], off: seasonal[offE]};
+    const sum = g.out + g.wlt + g.off;
+    const top = Object.entries(g).sort((a, b) => b[1] - a[1])[0];
+    let f;
+    if (top[1] < sum * 0.5) f = {en: 'Follow the Trend', zh: '从势格', favourable: [outE, wltE, offE], unfavourable: [dmE, resE], text: ['No single force dominates, so the chart follows the combined trend of Output, Wealth and Officer.', '没有单一力量独大，命局顺从食伤、财、官杀的整体大势。']};
+    else if (top[0] === 'out') f = {en: 'Follow Output', zh: '从儿格', favourable: [outE, wltE], unfavourable: [resE, dmE], text: ['Output dominates: talent and expression carry the chart; Resource, which blocks Output, is the main problem.', '食伤独旺：才华与表达带动命局；克制食伤的印星最忌。']};
+    else if (top[0] === 'wlt') f = {en: 'Follow Wealth', zh: '从财格', favourable: [wltE, outE, offE], unfavourable: [dmE, resE], text: ['Wealth dominates: the chart follows money and opportunity; Companions and Resource that prop up the Day Master are unfavourable.', '财星独旺：命局顺从财富与机会；扶助日主的比劫和印星反而不利。']};
+    else f = {en: 'Follow Officer', zh: '从杀格', favourable: [offE, wltE], unfavourable: [dmE, resE, outE], text: ['Officer dominates: the chart follows authority and structure; Output, which fights the Officer, and anything that props up the Day Master are unfavourable.', '官杀独旺：命局顺从权力与规矩；制杀的食伤、扶身的比劫印星都不利。']};
+    return {...f, kind: 'weak', tentative};
+  }
+  const offStem = others.includes(offE);
+  if (ratio > 0.82 && !offStem && rootOf([offE]) < 0.35 && seasonal[wltE] < 1.0) {
+    const zw = seasonEl === dmE && seasonal[dmE] >= seasonal[resE];
+    const f = zw
+      ? {en: ZHUANWANG[dmE][0], zh: ZHUANWANG[dmE][1], favourable: [dmE, resE, outE], unfavourable: [offE, wltE], text: ['One element fills the chart and the season (专旺): go with it. Officer, which attacks it, is the main problem; Output lets the energy flow.', '一气专旺且得令：顺其气势。克它的官杀最忌；食伤可以泄秀。']}
+      : {en: 'Follow the Strong', zh: '从强格', favourable: [resE, dmE], unfavourable: [wltE, offE, outE], text: ['Resource and Companions overwhelm the chart: go with the strength. Wealth and Officer that oppose it are unfavourable.', '印比满局：顺从旺势。逆其气势的财星、官杀不利。']};
+    return {...f, kind: 'strong', tentative};
+  }
+  return null;
+}
+
+function followNote(b) {
+  const f = b.follow;
+  if (!f) return '';
+  const els = (a) => a.map((e) => L(EL_EN[e], EL[e])).join(L(', ', '、'));
+  return f.tentative
+    ? L(`<b>Possible follow structure: ${f.en} ${f.zh}.</b> The Day Master is ${f.kind === 'weak' ? 'almost without support' : 'overwhelming'} in the three known pillars, but the hour pillar could change this, so the normal reading is kept. With a birth time it can be confirmed.`,
+        `<b>可能是${f.zh}。</b>已知三柱中日主${f.kind === 'weak' ? '几乎无助' : '极旺'}，但时柱可能改变格局，所以暂按普通格局解读。有出生时间即可确认。`)
+    : L(`<b>Special structure: ${f.en} ${f.zh}.</b> ${f.text[0]} So the usual strong/weak rule is reversed: favourable ${els(f.favourable)}; unfavourable ${els(f.unfavourable)}. Follow structures are a judgement call even among masters, so treat this as the calculator's best reading.`,
+        `<b>特殊格局：${f.zh}。</b>${f.text[1]}因此一般的身强身弱规则反过来：喜${els(f.favourable)}，忌${els(f.unfavourable)}。从格即使在命理师之间也常有争议，请把这当作计算器的最佳判断。`);
+}
+
 function rawCounts(pillars) {
   const c = [0, 0, 0, 0, 0];
   pillars.forEach(p => { c[stemEl(p.gan)]++; c[brEl(p.zhi)]++; });
@@ -179,13 +221,21 @@ function computeBazi(input) {
   else if (ratio <= 0.44) label = 'Balanced 中和';
   else if (ratio <= 0.56) label = 'Slightly strong 偏强';
   else label = 'Strong 身强';
-  const strong = ratio > 0.40;
+  let strong = ratio > 0.40;
   const monthMain = mainHidden(pillars[1].zhi);
   const deLing = [dmE, resE].includes(stemEl(monthMain));
   const deDi = pillars.some((p, i) => HIDDEN[p.zhi].split('').some(h => stemEl(h) === dmE));
   const deShi = pillars.filter((p, i) => i !== 2 && [dmE, resE].includes(stemEl(p.gan))).length >= 2;
-  const favourable = strong ? [outE, wltE, offE] : [resE, dmE];
-  const unfavourable = strong ? [resE, dmE] : [outE, wltE, offE];
+  let favourable = strong ? [outE, wltE, offE] : [resE, dmE];
+  let unfavourable = strong ? [resE, dmE] : [outE, wltE, offE];
+
+  // Follow structures 从格: when the Day Master is overwhelmingly weak or strong, the chart "follows" the dominant force and the usual rules reverse
+  const follow = detectFollow(pillars, dm, ratio, seasonal, seasonEl, !input.noHour);
+  if (follow && !follow.tentative) {
+    favourable = follow.favourable; unfavourable = follow.unfavourable;
+    label = `${follow.en} ${follow.zh}`;
+    strong = follow.kind === 'strong';
+  }
   const mb = pillars[1].zhi;
   let climate = null;
   if ('亥子丑'.includes(mb)) climate = {need: 1, text: 'Born in winter (亥子丑) — chart runs cold; Fire 火 is valued for warmth (调候) regardless of strength.'};
@@ -273,7 +323,7 @@ function computeBazi(input) {
   });
 
   return {
-    times: t, pillars, dm, dmEl: dmE, scores, seasonal, seasonEl, counts, ratio, label, strong, deLing, deDi, deShi,
+    times: t, pillars, dm, dmEl: dmE, scores, seasonal, seasonEl, counts, ratio, follow, label, strong, deLing, deDi, deShi,
     favourable, unfavourable, climate, structure, monthGod: mGod, groupScore, dominant,
     ho: {present: hoPresent, visible: hoV, hidden: hoH, eatingGod: egV, officerVisible: zgV, officerHidden: zgH, patterns, metalWater: isMetalWater},
     spousePalace, spouseStarName, spouseStarCount, spouseStarGroup, interactions, kong, daYun,

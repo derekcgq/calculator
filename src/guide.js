@@ -58,6 +58,7 @@ function guideHtml() {
       'Support = your own element + the element that produces you (Resource). Example: Metal Day Master → Metal + Earth.',
       'Each element is first weighted by season (旺相休囚死): the element of the birth month counts ×1.3, the element it produces ×1.15, the one that produces it ×0.95, the one that controls it ×0.85 and the one it controls ×0.75. Score = support ÷ everything else (excluding the Day Master itself). Under 28% weak, 35–44% balanced, over 56% strong; a neutral chart sits near 40%.',
       'Three classical checks: 得令 born in a supportive season · 得地 rooted in the branches · 得势 supportive stems around you.',
+      'Follow structures 从格: if support is under 18% with no Companion or Resource stem and no real root, the chart follows the dominant force (从财 Wealth, 从杀 Officer, 从儿 Output, 从势 mixed). If support is over 82% with no Officer stem or root and little Wealth, it follows the strength (从强, or 专旺 such as 曲直/炎上/稼穑/从革/润下 when one element also holds the season). Then the favourable elements reverse.',
       'Strong → favour Output, Wealth, Officer (spend energy). Weak → favour Resource, Companions (gain energy).',
       'Climate 调候: winter charts (亥子丑) need Fire to warm them; summer charts (巳午未) need Water. This is shown as a separate note, because it can override strength.',
     ]) + MATTERS(['This is the most debated judgement in BaZi. Masters disagree on borderline charts, so this tool shows the percentage rather than a hard verdict.', 'Extreme charts (under 20% or over 80%) may be "Follow" structures 从格, where the rules flip: the dominant element becomes favourable. The tool does not detect these automatically.']));
@@ -175,6 +176,7 @@ function guideYour() {
   set('strength', L(`Season: ${EL_EN[b.seasonEl]} (${b.pillars[1].zhi} month). Season-weighted support = ${EL_EN[dmE]} ${(sw[dmE] - dmW).toFixed(1)} + ${EL_EN[resE]} ${sw[resE].toFixed(1)} = ${sup} of ${stot.toFixed(1)} = <b>${(b.ratio * 100).toFixed(0)}% → ${b.label}</b>.`,
       `当令：${EL[b.seasonEl]}（${b.pillars[1].zhi}月）。按旺相休囚死加权后，支持 = ${EL[dmE]} ${(sw[dmE] - dmW).toFixed(1)} + ${EL[resE]} ${sw[resE].toFixed(1)} = ${sup}，总数 ${stot.toFixed(1)}，即 <b>${(b.ratio * 100).toFixed(0)}% → ${b.label.replace(/^[A-Za-z ]+/, '')}</b>。`)
     + ` 得令 ${b.deLing ? '✓' : '✗'} 得地 ${b.deDi ? '✓' : '✗'} 得势 ${b.deShi ? '✓' : '✗'}. ` + L(`Favourable: ${b.favourable.map(e => EL_EN[e]).join(', ')}.`, `喜用：${b.favourable.map(e => EL[e]).join('、')}。`)
+    + (b.follow ? ' ' + followNote(b) : '')
     + (b.climate ? ' ' + L(b.climate.text, b.climate.need === 1 ? '生于冬季，需火调候。' : '生于夏季，需水调候。') : ''));
   set('tengods', b.dominant.map(([g, v]) => `${L(GROUP_EN[g], GROUP_EN[g].match(/\((.+)\)/)[1])} ${v.toFixed(1)}`).join(' · '));
   set('structure', L(`Month branch ${b.pillars[1].zhi} main qi ${mainHidden(b.pillars[1].zhi)} = ${b.monthGod} → <b>${b.structure}</b>.`, `月支 ${b.pillars[1].zhi} 本气 ${mainHidden(b.pillars[1].zhi)} = ${b.monthGod} → <b>${b.structure}</b>。`));
