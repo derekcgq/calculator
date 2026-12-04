@@ -142,7 +142,7 @@ function calculate(scroll = true) {
 }
 
 function render() {
-  renderBazi(); renderZiwei(); renderQimen(); renderCross(); initCompat(); guideYour(); renderReading(); renderSimple(); renderPastLife(); zhScope();
+  renderBazi(); renderZiwei(); renderQimen(); renderCross(); initCompat(); guideYour(); renderReading(); renderReport(); renderSimple(); renderPastLife(); zhScope();
   if (STATE.inp.noHour) { $('#tab-summary').insertAdjacentHTML('afterbegin', NOHOUR_NOTE() + hourScenarioCard()); bindHourPicks(); }
 }
 
@@ -414,7 +414,7 @@ function renderCross() {
 
 function showTab(name) {
   if (document.body.classList.contains('simple') && ['reading', 'bazi', 'qimen', 'cross'].includes(name)) name = 'summary';
-  if (!['summary', 'reading', 'bazi', 'ziwei', 'qimen', 'cross', 'pastlife', 'compat', 'guide'].includes(name)) name = 'bazi';
+  if (!['summary', 'report', 'reading', 'bazi', 'ziwei', 'qimen', 'cross', 'pastlife', 'compat', 'guide'].includes(name)) name = 'bazi';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === name));
   document.querySelectorAll('.tab').forEach(t => t.hidden = t.id !== 'tab-' + name);
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);

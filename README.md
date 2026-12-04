@@ -5,6 +5,7 @@ A single-page calculator that draws a **BaZi (Four Pillars)** chart and cross-re
 ## What it does
 
 - **Summary** – a plain-language card for each area of life (career, money, love, family, health, home, timing), with an "at a glance" box.
+- **Report 命书** – a full 12-part destiny report: the basics explained first (pillars, stems and branches, Five Elements, Ten Gods, common terms), then your chart character by character, elements and favourable elements, Zi Wei four transformations, personality, career, wealth, love, health, Luck Pillars, the next ten years one by one, and practical advice. Copy as text or print / save as PDF.
 - **Reading** – a narrative report: pillars, Na Yin, 10-year Luck Pillars, the next two years, plus Zi Wei and Qi Men readings.
 - **BaZi** – pillars, hidden stems, Ten Gods, Five Elements balance, Day Master strength, Hurting Officer (伤官) patterns, combinations and clashes, Na Yin, Luck Pillars and annual pillars.
 - **Zi Wei** – the 12-palace chart with the four transformations (四化), current decade and year.
