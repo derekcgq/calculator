@@ -296,7 +296,9 @@ function renderCompat(r, B, v, all, notime, slots, westHtml) {
   });
   h += `<p class="muted small x-expert">${L('Method: BaZi 合婚 essentials (Day Master Ten-God role, element exchange, palace-to-palace combinations/clashes weighted by role), Zi Wei year-stem 飞化 between charts, and the Qi Men chart for the current time. Weights shift per role; scores are heuristic.', '方法：八字合婚要点（日主十神角色、五行互补、依关系加权的柱位合冲）、两盘之间的紫微年干飞化，以及此刻的奇门盘。权重随关系而变；分数为经验估算。')}</p>`;
   h += westHtml || '';
+  h += compatReportHtml(r, B, v, all, notime);
   $('#c-out').innerHTML = h;
+  bindCompatReport();
   zhScope();
   document.querySelectorAll('.role').forEach(b => b.onclick = () => { $('#c-purpose').value = b.dataset.k; runCompat(); });
 }
