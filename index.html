@@ -350,6 +350,10 @@ function elementScores(pillars, extra = []) {
   extra.forEach(p => add(p, p.weight || 1));
   return sc;
 }
+// 旺相休囚死: 旺 in season, 相 produced by the season, 休 produces the season, 囚 controls the season, 死 controlled by the season
+const SEASON_EL = {寅:0,卯:0,巳:1,午:1,申:3,酉:3,亥:4,子:4,辰:2,戌:2,丑:2,未:2};
+const SEASON_MULT = {旺:1.3,相:1.15,休:0.95,囚:0.85,死:0.75};
+const seasonRel = (e, S) => e === S ? '旺' : (S + 1) % 5 === e ? '相' : (e + 1) % 5 === S ? '休' : (e + 2) % 5 === S ? '囚' : '死';
 function rawCounts(pillars) {
   const c = [0, 0, 0, 0, 0];
   pillars.forEach(p => { c[stemEl(p.gan)]++; c[brEl(p.zhi)]++; });
@@ -420,16 +424,20 @@ function computeBazi(input) {
   const scores = elementScores(pillars);
   const counts = rawCounts(pillars);
   const dmE = stemEl(dm), resE = (dmE + 4) % 5, outE = (dmE + 1) % 5, wltE = (dmE + 2) % 5, offE = (dmE + 3) % 5;
-  const total = scores.reduce((a, b) => a + b, 0) - 1;
-  const support = scores[dmE] - 1 + scores[resE];
+  // Seasonal strength 旺相休囚死: elements in season count for more, those out of season for less (strength judgement only)
+  const seasonEl = SEASON_EL[pillars[1].zhi];
+  const seasonal = scores.map((v, e) => v * SEASON_MULT[seasonRel(e, seasonEl)]);
+  const total = seasonal.reduce((a, b) => a + b, 0) - SEASON_MULT[seasonRel(dmE, seasonEl)];
+  const support = seasonal[dmE] - SEASON_MULT[seasonRel(dmE, seasonEl)] + seasonal[resE];
   const ratio = support / total;
   let label;
-  if (ratio < 0.33) label = 'Weak 身弱';
-  else if (ratio < 0.45) label = 'Slightly weak 偏弱';
-  else if (ratio <= 0.55) label = 'Balanced 中和';
-  else if (ratio <= 0.67) label = 'Slightly strong 偏强';
+  // Support comes from 2 of the 5 elements, so a neutral chart sits near 0.4 (the median over many charts is about 0.38); the bands centre there
+  if (ratio < 0.28) label = 'Weak 身弱';
+  else if (ratio < 0.35) label = 'Slightly weak 偏弱';
+  else if (ratio <= 0.44) label = 'Balanced 中和';
+  else if (ratio <= 0.56) label = 'Slightly strong 偏强';
   else label = 'Strong 身强';
-  const strong = ratio > 0.5;
+  const strong = ratio > 0.40;
   const monthMain = mainHidden(pillars[1].zhi);
   const deLing = [dmE, resE].includes(stemEl(monthMain));
   const deDi = pillars.some((p, i) => HIDDEN[p.zhi].split('').some(h => stemEl(h) === dmE));
@@ -523,7 +531,7 @@ function computeBazi(input) {
   });
 
   return {
-    times: t, pillars, dm, dmEl: dmE, scores, counts, ratio, label, strong, deLing, deDi, deShi,
+    times: t, pillars, dm, dmEl: dmE, scores, seasonal, seasonEl, counts, ratio, label, strong, deLing, deDi, deShi,
     favourable, unfavourable, climate, structure, monthGod: mGod, groupScore, dominant,
     ho: {present: hoPresent, visible: hoV, hidden: hoH, eatingGod: egV, officerVisible: zgV, officerHidden: zgH, patterns, metalWater: isMetalWater},
     spousePalace, spouseStarName, spouseStarCount, spouseStarGroup, interactions, kong, daYun,
@@ -1951,7 +1959,7 @@ function runCompat() {
   $('#c-err').textContent = '';
   const v = {purpose: $('#c-purpose').value, name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, lat: $('#c-lat').value, tz: $('#c-tz').value};
   try { localStorage.setItem('fp-compat', JSON.stringify(v)); } catch (e) {}
-  const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: STATE.inp.useTST, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule};
+  const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: STATE.inp.useTST, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule, noHour: notime};
   const B = computeBazi(inB);
   let Bzw = null;
   if (!notime) { try { Bzw = computeZiwei(inB, B, new Date()); } catch (e) {} }
@@ -3791,7 +3799,7 @@ function baziCards() {
   // balance
   const tot = b.scores.reduce((a, c) => a + c, 0);
   const sorted = b.scores.map((s, e) => [s / tot, e]).sort((a, c) => c[0] - a[0]);
-  const bal = b.label.startsWith('Balanced') ? 'good' : (b.ratio < 0.33 || b.ratio > 0.67) ? 'warn' : 'mixed';
+  const bal = b.label.startsWith('Balanced') ? 'good' : (b.ratio < 0.28 || b.ratio > 0.56) ? 'warn' : 'mixed';
   const strengthZh = {Weak:'身弱', 'Slightly weak':'偏弱', Balanced:'中和', 'Slightly strong':'偏强', Strong:'身强'};
   const sLabel = b.label.replace(/\s*[一-鿿]+$/, '');
   h += card('⚖️', L('Energy balance', '五行能量平衡'), bal, L(`${sLabel} (${(b.ratio * 100).toFixed(0)}% support)`, `${strengthZh[sLabel] || sLabel}（支持度 ${(b.ratio * 100).toFixed(0)}%）`),
@@ -4329,7 +4337,7 @@ function guideHtml() {
     'A <b>person carrying luggage</b>. Wealth, Officer and Output are the luggage (money, responsibility, expression). A strong person can carry a lot and is restless without it. A weak person needs helpers (Resource) and friends (Companions) before carrying more. The <b>useful element</b> is the <b>prescription</b>: what brings this person back to balance.',
     STEPS([
       'Support = your own element + the element that produces you (Resource). Example: Metal Day Master → Metal + Earth.',
-      'Score = support ÷ everything else (excluding the Day Master itself). Under 33% weak, 45–55% balanced, over 67% strong.',
+      'Each element is first weighted by season (旺相休囚死): the element of the birth month counts ×1.3, the element it produces ×1.15, the one that produces it ×0.95, the one that controls it ×0.85 and the one it controls ×0.75. Score = support ÷ everything else (excluding the Day Master itself). Under 28% weak, 35–44% balanced, over 56% strong; a neutral chart sits near 40%.',
       'Three classical checks: 得令 born in a supportive season · 得地 rooted in the branches · 得势 supportive stems around you.',
       'Strong → favour Output, Wealth, Officer (spend energy). Weak → favour Resource, Companions (gain energy).',
       'Climate 调候: winter charts (亥子丑) need Fire to warm them; summer charts (巳午未) need Water. This is shown as a separate note, because it can override strength.',
@@ -4442,9 +4450,11 @@ function guideYour() {
   const tot = b.scores.reduce((a, c) => a + c, 0);
   set('elements', b.scores.map((s, e) => L(`${EL_EN[e]} ${s.toFixed(1)} pts (${(s / tot * 100).toFixed(0)}%)`, `${EL[e]} ${s.toFixed(1)} 分（${(s / tot * 100).toFixed(0)}%）`)).join(' · ') + L(`. Month branch ${b.pillars[1].zhi} counted double.`, `。月支 ${b.pillars[1].zhi} 计双倍。`));
   const dmE = b.dmEl, resE = (dmE + 4) % 5;
-  const sup = (b.scores[dmE] - 1 + b.scores[resE]).toFixed(1);
-  set('strength', L(`Support = ${EL_EN[dmE]} ${(b.scores[dmE] - 1).toFixed(1)} + ${EL_EN[resE]} ${b.scores[resE].toFixed(1)} = ${sup} of ${(tot - 1).toFixed(1)} = <b>${(b.ratio * 100).toFixed(0)}% → ${b.label}</b>.`,
-      `支持 = ${EL[dmE]} ${(b.scores[dmE] - 1).toFixed(1)} + ${EL[resE]} ${b.scores[resE].toFixed(1)} = ${sup}，总数 ${(tot - 1).toFixed(1)}，即 <b>${(b.ratio * 100).toFixed(0)}% → ${b.label.replace(/^[A-Za-z ]+/, '')}</b>。`)
+  const sw = b.seasonal || b.scores, dmW = sw[dmE] / b.scores[dmE];
+  const stot = sw.reduce((a, c) => a + c, 0) - dmW;
+  const sup = (sw[dmE] - dmW + sw[resE]).toFixed(1);
+  set('strength', L(`Season: ${EL_EN[b.seasonEl]} (${b.pillars[1].zhi} month). Season-weighted support = ${EL_EN[dmE]} ${(sw[dmE] - dmW).toFixed(1)} + ${EL_EN[resE]} ${sw[resE].toFixed(1)} = ${sup} of ${stot.toFixed(1)} = <b>${(b.ratio * 100).toFixed(0)}% → ${b.label}</b>.`,
+      `当令：${EL[b.seasonEl]}（${b.pillars[1].zhi}月）。按旺相休囚死加权后，支持 = ${EL[dmE]} ${(sw[dmE] - dmW).toFixed(1)} + ${EL[resE]} ${sw[resE].toFixed(1)} = ${sup}，总数 ${stot.toFixed(1)}，即 <b>${(b.ratio * 100).toFixed(0)}% → ${b.label.replace(/^[A-Za-z ]+/, '')}</b>。`)
     + ` 得令 ${b.deLing ? '✓' : '✗'} 得地 ${b.deDi ? '✓' : '✗'} 得势 ${b.deShi ? '✓' : '✗'}. ` + L(`Favourable: ${b.favourable.map(e => EL_EN[e]).join(', ')}.`, `喜用：${b.favourable.map(e => EL[e]).join('、')}。`)
     + (b.climate ? ' ' + L(b.climate.text, b.climate.need === 1 ? '生于冬季，需火调候。' : '生于夏季，需水调候。') : ''));
   set('tengods', b.dominant.map(([g, v]) => `${L(GROUP_EN[g], GROUP_EN[g].match(/\((.+)\)/)[1])} ${v.toFixed(1)}`).join(' · '));
@@ -4514,7 +4524,7 @@ function guideHtmlZh() {
     '<b>一个提行李的人</b>。财、官、食伤是行李（钱、责任、表达）。身强的人能扛很多，没事做反而不自在；身弱的人要先有帮手（印）和朋友（比劫）才能多扛。<b>用神</b>就是<b>药方</b>：让这个人回到平衡的东西。',
     STEPS([
       '支持 = 与你同五行 + 生你的五行（印）。例：金日主 → 金 + 土。',
-      '分数 = 支持 ÷ 其余全部（不含日主本身）。低于 33% 为弱，45–55% 为中和，高于 67% 为强。',
+      '先按季节（旺相休囚死）给五行加权：当令的五行 ×1.3，它所生的 ×1.15，生它的 ×0.95，克它的 ×0.85，被它克的 ×0.75。分数 = 支持 ÷ 其余全部（不含日主本身）。低于 28% 为弱，35–44% 为中和，高于 56% 为强；中性的命盘约在 40%。',
       '三项传统检查：得令（生于有助的季节）· 得地（在地支有根）· 得势（周围有帮扶的天干）。',
       '身强 → 喜食伤、财、官（消耗能量）；身弱 → 喜印、比劫（补充能量）。',
       '调候：冬天出生（亥子丑）的命局需要火来暖；夏天出生（巳午未）需要水。这会另外标示，因为它可能凌驾强弱判断。',

@@ -52,7 +52,7 @@ function baziCards() {
   // balance
   const tot = b.scores.reduce((a, c) => a + c, 0);
   const sorted = b.scores.map((s, e) => [s / tot, e]).sort((a, c) => c[0] - a[0]);
-  const bal = b.label.startsWith('Balanced') ? 'good' : (b.ratio < 0.33 || b.ratio > 0.67) ? 'warn' : 'mixed';
+  const bal = b.label.startsWith('Balanced') ? 'good' : (b.ratio < 0.28 || b.ratio > 0.56) ? 'warn' : 'mixed';
   const strengthZh = {Weak:'身弱', 'Slightly weak':'偏弱', Balanced:'中和', 'Slightly strong':'偏强', Strong:'身强'};
   const sLabel = b.label.replace(/\s*[一-鿿]+$/, '');
   h += card('⚖️', L('Energy balance', '五行能量平衡'), bal, L(`${sLabel} (${(b.ratio * 100).toFixed(0)}% support)`, `${strengthZh[sLabel] || sLabel}（支持度 ${(b.ratio * 100).toFixed(0)}%）`),

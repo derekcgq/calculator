@@ -56,7 +56,7 @@ function guideHtml() {
     'A <b>person carrying luggage</b>. Wealth, Officer and Output are the luggage (money, responsibility, expression). A strong person can carry a lot and is restless without it. A weak person needs helpers (Resource) and friends (Companions) before carrying more. The <b>useful element</b> is the <b>prescription</b>: what brings this person back to balance.',
     STEPS([
       'Support = your own element + the element that produces you (Resource). Example: Metal Day Master → Metal + Earth.',
-      'Score = support ÷ everything else (excluding the Day Master itself). Under 33% weak, 45–55% balanced, over 67% strong.',
+      'Each element is first weighted by season (旺相休囚死): the element of the birth month counts ×1.3, the element it produces ×1.15, the one that produces it ×0.95, the one that controls it ×0.85 and the one it controls ×0.75. Score = support ÷ everything else (excluding the Day Master itself). Under 28% weak, 35–44% balanced, over 56% strong; a neutral chart sits near 40%.',
       'Three classical checks: 得令 born in a supportive season · 得地 rooted in the branches · 得势 supportive stems around you.',
       'Strong → favour Output, Wealth, Officer (spend energy). Weak → favour Resource, Companions (gain energy).',
       'Climate 调候: winter charts (亥子丑) need Fire to warm them; summer charts (巳午未) need Water. This is shown as a separate note, because it can override strength.',
@@ -169,9 +169,11 @@ function guideYour() {
   const tot = b.scores.reduce((a, c) => a + c, 0);
   set('elements', b.scores.map((s, e) => L(`${EL_EN[e]} ${s.toFixed(1)} pts (${(s / tot * 100).toFixed(0)}%)`, `${EL[e]} ${s.toFixed(1)} 分（${(s / tot * 100).toFixed(0)}%）`)).join(' · ') + L(`. Month branch ${b.pillars[1].zhi} counted double.`, `。月支 ${b.pillars[1].zhi} 计双倍。`));
   const dmE = b.dmEl, resE = (dmE + 4) % 5;
-  const sup = (b.scores[dmE] - 1 + b.scores[resE]).toFixed(1);
-  set('strength', L(`Support = ${EL_EN[dmE]} ${(b.scores[dmE] - 1).toFixed(1)} + ${EL_EN[resE]} ${b.scores[resE].toFixed(1)} = ${sup} of ${(tot - 1).toFixed(1)} = <b>${(b.ratio * 100).toFixed(0)}% → ${b.label}</b>.`,
-      `支持 = ${EL[dmE]} ${(b.scores[dmE] - 1).toFixed(1)} + ${EL[resE]} ${b.scores[resE].toFixed(1)} = ${sup}，总数 ${(tot - 1).toFixed(1)}，即 <b>${(b.ratio * 100).toFixed(0)}% → ${b.label.replace(/^[A-Za-z ]+/, '')}</b>。`)
+  const sw = b.seasonal || b.scores, dmW = sw[dmE] / b.scores[dmE];
+  const stot = sw.reduce((a, c) => a + c, 0) - dmW;
+  const sup = (sw[dmE] - dmW + sw[resE]).toFixed(1);
+  set('strength', L(`Season: ${EL_EN[b.seasonEl]} (${b.pillars[1].zhi} month). Season-weighted support = ${EL_EN[dmE]} ${(sw[dmE] - dmW).toFixed(1)} + ${EL_EN[resE]} ${sw[resE].toFixed(1)} = ${sup} of ${stot.toFixed(1)} = <b>${(b.ratio * 100).toFixed(0)}% → ${b.label}</b>.`,
+      `当令：${EL[b.seasonEl]}（${b.pillars[1].zhi}月）。按旺相休囚死加权后，支持 = ${EL[dmE]} ${(sw[dmE] - dmW).toFixed(1)} + ${EL[resE]} ${sw[resE].toFixed(1)} = ${sup}，总数 ${stot.toFixed(1)}，即 <b>${(b.ratio * 100).toFixed(0)}% → ${b.label.replace(/^[A-Za-z ]+/, '')}</b>。`)
     + ` 得令 ${b.deLing ? '✓' : '✗'} 得地 ${b.deDi ? '✓' : '✗'} 得势 ${b.deShi ? '✓' : '✗'}. ` + L(`Favourable: ${b.favourable.map(e => EL_EN[e]).join(', ')}.`, `喜用：${b.favourable.map(e => EL[e]).join('、')}。`)
     + (b.climate ? ' ' + L(b.climate.text, b.climate.need === 1 ? '生于冬季，需火调候。' : '生于夏季，需水调候。') : ''));
   set('tengods', b.dominant.map(([g, v]) => `${L(GROUP_EN[g], GROUP_EN[g].match(/\((.+)\)/)[1])} ${v.toFixed(1)}`).join(' · '));

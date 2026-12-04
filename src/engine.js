@@ -92,6 +92,10 @@ function elementScores(pillars, extra = []) {
   extra.forEach(p => add(p, p.weight || 1));
   return sc;
 }
+// 旺相休囚死: 旺 in season, 相 produced by the season, 休 produces the season, 囚 controls the season, 死 controlled by the season
+const SEASON_EL = {寅:0,卯:0,巳:1,午:1,申:3,酉:3,亥:4,子:4,辰:2,戌:2,丑:2,未:2};
+const SEASON_MULT = {旺:1.3,相:1.15,休:0.95,囚:0.85,死:0.75};
+const seasonRel = (e, S) => e === S ? '旺' : (S + 1) % 5 === e ? '相' : (e + 1) % 5 === S ? '休' : (e + 2) % 5 === S ? '囚' : '死';
 function rawCounts(pillars) {
   const c = [0, 0, 0, 0, 0];
   pillars.forEach(p => { c[stemEl(p.gan)]++; c[brEl(p.zhi)]++; });
@@ -162,16 +166,20 @@ function computeBazi(input) {
   const scores = elementScores(pillars);
   const counts = rawCounts(pillars);
   const dmE = stemEl(dm), resE = (dmE + 4) % 5, outE = (dmE + 1) % 5, wltE = (dmE + 2) % 5, offE = (dmE + 3) % 5;
-  const total = scores.reduce((a, b) => a + b, 0) - 1;
-  const support = scores[dmE] - 1 + scores[resE];
+  // Seasonal strength 旺相休囚死: elements in season count for more, those out of season for less (strength judgement only)
+  const seasonEl = SEASON_EL[pillars[1].zhi];
+  const seasonal = scores.map((v, e) => v * SEASON_MULT[seasonRel(e, seasonEl)]);
+  const total = seasonal.reduce((a, b) => a + b, 0) - SEASON_MULT[seasonRel(dmE, seasonEl)];
+  const support = seasonal[dmE] - SEASON_MULT[seasonRel(dmE, seasonEl)] + seasonal[resE];
   const ratio = support / total;
   let label;
-  if (ratio < 0.33) label = 'Weak 身弱';
-  else if (ratio < 0.45) label = 'Slightly weak 偏弱';
-  else if (ratio <= 0.55) label = 'Balanced 中和';
-  else if (ratio <= 0.67) label = 'Slightly strong 偏强';
+  // Support comes from 2 of the 5 elements, so a neutral chart sits near 0.4 (the median over many charts is about 0.38); the bands centre there
+  if (ratio < 0.28) label = 'Weak 身弱';
+  else if (ratio < 0.35) label = 'Slightly weak 偏弱';
+  else if (ratio <= 0.44) label = 'Balanced 中和';
+  else if (ratio <= 0.56) label = 'Slightly strong 偏强';
   else label = 'Strong 身强';
-  const strong = ratio > 0.5;
+  const strong = ratio > 0.40;
   const monthMain = mainHidden(pillars[1].zhi);
   const deLing = [dmE, resE].includes(stemEl(monthMain));
   const deDi = pillars.some((p, i) => HIDDEN[p.zhi].split('').some(h => stemEl(h) === dmE));
@@ -265,7 +273,7 @@ function computeBazi(input) {
   });
 
   return {
-    times: t, pillars, dm, dmEl: dmE, scores, counts, ratio, label, strong, deLing, deDi, deShi,
+    times: t, pillars, dm, dmEl: dmE, scores, seasonal, seasonEl, counts, ratio, label, strong, deLing, deDi, deShi,
     favourable, unfavourable, climate, structure, monthGod: mGod, groupScore, dominant,
     ho: {present: hoPresent, visible: hoV, hidden: hoH, eatingGod: egV, officerVisible: zgV, officerHidden: zgH, patterns, metalWater: isMetalWater},
     spousePalace, spouseStarName, spouseStarCount, spouseStarGroup, interactions, kong, daYun,
