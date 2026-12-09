@@ -252,7 +252,7 @@ function runCompat() {
   $('#c-err').textContent = '';
   const v = {purpose: $('#c-purpose').value, name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, lat: $('#c-lat').value, tz: $('#c-tz').value};
   try { localStorage.setItem('fp-compat', JSON.stringify(v)); } catch (e) {}
-  const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: STATE.inp.useTST, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule};
+  const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: STATE.inp.useTST, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule, noHour: notime};
   const B = computeBazi(inB);
   let Bzw = null;
   if (!notime) { try { Bzw = computeZiwei(inB, B, new Date()); } catch (e) {} }
@@ -298,7 +298,9 @@ function renderCompat(r, B, v, all, notime, slots, westHtml) {
   });
   h += `<p class="muted small x-expert">${L('Method: BaZi 合婚 essentials (Day Master Ten-God role, element exchange, palace-to-palace combinations/clashes weighted by role), Zi Wei year-stem 飞化 between charts, and the Qi Men chart for the current time. Weights shift per role; scores are heuristic.', '方法：八字合婚要点（日主十神角色、五行互补、依关系加权的柱位合冲）、两盘之间的紫微年干飞化，以及此刻的奇门盘。权重随关系而变；分数为经验估算。')}</p>`;
   h += relCompatCard(STATE.bazi, B, nm) + (westHtml || '');
+  h += compatReportHtml(r, B, v, all, notime);
   $('#c-out').innerHTML = h;
+  bindCompatReport();
   zhScope();
   document.querySelectorAll('.role').forEach(b => b.onclick = () => { $('#c-purpose').value = b.dataset.k; runCompat(); });
 }

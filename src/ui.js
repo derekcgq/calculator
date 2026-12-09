@@ -142,7 +142,7 @@ function calculate(scroll = true) {
 }
 
 function render() {
-  renderBazi(); renderZiwei(); renderQimen(); renderCross(); initCompat(); guideYour(); renderReading(); renderSimple(); renderPastLife(); zhScope();
+  renderBazi(); renderZiwei(); renderQimen(); renderCross(); initCompat(); guideYour(); renderReading(); renderReport(); renderSimple(); renderPastLife(); zhScope();
   if (STATE.inp.noHour) { $('#tab-summary').insertAdjacentHTML('afterbegin', NOHOUR_NOTE() + hourScenarioCard()); bindHourPicks(); }
 }
 
@@ -186,7 +186,7 @@ function renderBazi() {
     <div class="chips"><span class="chip ${b.deLing ? 'on' : ''}">得令 season ${b.deLing ? '✓' : '✗'}</span><span class="chip ${b.deDi ? 'on' : ''}">得地 rooted ${b.deDi ? '✓' : '✗'}</span><span class="chip ${b.deShi ? 'on' : ''}">得势 allies ${b.deShi ? '✓' : '✗'}</span></div>
     <p>Favourable (用/喜神): ${b.favourable.map(elTag).join(' ')} &nbsp; Unfavourable (忌神): ${b.unfavourable.map(elTag).join(' ')}</p>
     ${b.climate ? `<p class="note">🌡 ${esc(b.climate.text)}</p>` : ''}
-    <p class="muted small">Strength is a rule-of-thumb score (support ÷ total = ${(b.ratio * 100).toFixed(0)}%). Special "Follow" structures (从格) are not auto-detected — treat extreme scores (&lt;20% or &gt;80%) with care.</p></div></div>`;
+    <p class="muted small">Strength is a rule-of-thumb score (support ÷ total = ${(b.ratio * 100).toFixed(0)}%). Special "Follow" structures (从格) are checked automatically when support is under 18% or over 82%.</p>${b.follow ? `<p class="note">${followNote(b)}</p>` : ''}</div></div>`;
 
   // Structure & Ten Gods
   h += `<h3>Structure & Ten Gods 格局 · 十神</h3>${ex('What the Ten Gods mean', BAZI_HOWTO.gods)}<div class="card"><p class="plainline">${GROUP_PLAIN[b.dominant[0][0]]} The structure <b>${b.structure}</b> is named after the Ten God in your month branch — the \"engine\" of the chart (${esc(GOD_MEANING[b.monthGod].p.toLowerCase())}).</p>
@@ -414,7 +414,7 @@ function renderCross() {
 
 function showTab(name) {
   if (document.body.classList.contains('simple') && ['reading', 'bazi', 'qimen', 'cross'].includes(name)) name = 'summary';
-  if (!['summary', 'reading', 'bazi', 'ziwei', 'qimen', 'cross', 'pastlife', 'compat', 'guide'].includes(name)) name = 'bazi';
+  if (!['summary', 'report', 'reading', 'bazi', 'ziwei', 'qimen', 'cross', 'pastlife', 'compat', 'guide'].includes(name)) name = 'bazi';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === name));
   document.querySelectorAll('.tab').forEach(t => t.hidden = t.id !== 'tab-' + name);
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
