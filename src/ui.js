@@ -61,6 +61,19 @@ const PRESETS = {
 // Latitude (°N) per place — only the Western Ascendant needs it
 const PRESET_LAT = {"sg": 1.35, "kl": 3.14, "bj": 39.9, "tj": 39.13, "sh": 31.23, "cq": 29.56, "shijiazhuang": 38.04, "taiyuan": 37.87, "hohhot": 40.84, "shenyang": 41.8, "dalian": 38.91, "changchun": 43.82, "harbin": 45.8, "nanjing": 32.06, "suzhou": 31.3, "hangzhou": 30.27, "hefei": 31.82, "fuzhou": 26.07, "xiamen": 24.48, "nanchang": 28.68, "jinan": 36.65, "qingdao": 36.07, "zhengzhou": 34.75, "wuhan": 30.59, "changsha": 28.23, "guangzhou": 23.13, "shenzhen": 22.54, "nanning": 22.82, "haikou": 20.04, "chengdu": 30.57, "guiyang": 26.65, "kunming": 25.04, "lhasa": 29.65, "xian": 34.34, "lanzhou": 36.06, "xining": 36.62, "yinchuan": 38.49, "urumqi": 43.83, "kashgar": 39.47, "hk": 22.32, "mo": 22.2, "tp": 25.03, "jk": -6.21, "bk": 13.76, "tk": 35.68, "sy": -33.87, "ld": 51.51, "ny": 40.71};
 Object.keys(PRESET_LAT).forEach(k => { PRESETS[k].lat = PRESET_LAT[k]; });
+// IANA zone per place outside the hand-coded SG/MY and mainland-China rules: the browser's tz database supplies
+// historical offsets and daylight saving (London BST, New York EDT, Sydney AEDT, Hong Kong/Taiwan summer time, Tokyo 1948-51 ...)
+const PRESET_IANA = {hk:'Asia/Hong_Kong', mo:'Asia/Macau', tp:'Asia/Taipei', jk:'Asia/Jakarta', bk:'Asia/Bangkok', tk:'Asia/Tokyo', sy:'Australia/Sydney', ld:'Europe/London', ny:'America/New_York'};
+Object.keys(PRESET_IANA).forEach(k => { PRESETS[k].iana = PRESET_IANA[k]; });
+function ianaOffset(zone, y, m, d) {   // UTC offset in hours on that local date (noon), or null if the browser lacks the zone
+  try {
+    const g = Date.UTC(y, m - 1, d, 12);
+    const f = new Intl.DateTimeFormat('en-US', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric'});
+    const P = t => { const o = {}; f.formatToParts(t).forEach(p => { o[p.type] = +p.value; }); return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute); };
+    let o = P(g) - g; o = P(g - o) - (g - o);
+    return Number.isFinite(o) ? o / 3600e3 : null;
+  } catch (e) { return null; }
+}
 // Mainland China daylight saving 1986-1991 (dates per the IANA tz database)
 const CN_DST = {1986:[[5,4],[9,14]], 1987:[[4,12],[9,13]], 1988:[[4,17],[9,11]], 1989:[[4,16],[9,17]], 1990:[[4,15],[9,16]], 1991:[[4,14],[9,15]]};
 function histTz(preset, y, m, d) {
@@ -71,6 +84,7 @@ function histTz(preset, y, m, d) {
     const r = CN_DST[y];
     return r && v >= y * 10000 + r[0][0] * 100 + r[0][1] && v < y * 10000 + r[1][0] * 100 + r[1][1] ? 9 : null;
   }
+  if (p.iana) return y >= 1900 ? ianaOffset(p.iana, y, m, d) : null;
   if (p.hist !== 'sgmy') return null;
   if (v < 19050601) return 6 + 55.4 / 60;   // Singapore Mean Time
   if (v < 19330101) return 7;
@@ -435,7 +449,7 @@ function updateTz() {
   const hz = v.length === 3 ? histTz(key, ...v) : null;
   const tz = hz !== null ? hz : p.tz;
   $('#tz').value = +tz.toFixed(3);
-  $('#tznote').textContent = hz !== null && hz !== 8 ? (p.hist === 'cn' ? L('Auto-set: mainland China was on daylight saving (UTC+9) on this date.', '已自动设置：该日期中国大陆实行夏令时（UTC+9）。') : L(`Auto-set: ${p.name} used UTC+${+hz.toFixed(2)} on this date.`, `已自动设置：当时${CITY_ZH[key] || p.name}使用 UTC+${+hz.toFixed(2)}。`)) : '';
+  $('#tznote').textContent = hz !== null && hz !== p.tz ? (p.hist === 'cn' ? L('Auto-set: mainland China was on daylight saving (UTC+9) on this date.', '已自动设置：该日期中国大陆实行夏令时（UTC+9）。') : L(`Auto-set: ${p.name} used UTC${hz >= 0 ? '+' : ''}${+hz.toFixed(2)} on this date (daylight saving or historical offset).`, `已自动设置：当时${CITY_ZH[key] || p.name}使用 UTC${hz >= 0 ? '+' : ''}${+hz.toFixed(2)}（夏令时或历史时区）。`)) : '';
 }
 
 function setMode(m) {

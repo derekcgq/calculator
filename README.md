@@ -12,6 +12,7 @@ A single-page calculator that draws a **BaZi (Four Pillars)** chart and cross-re
 - **Qi Men** – an hour chart (转盘, 拆补) for the birth time and for now.
 - **Cross-reference** – each life area read by all three systems, showing where they agree.
 - **Past Life 前世** – a modern, plain-language reading inspired by 三世书: who you were (Year pillar Na Yin), the gift you carried over (Day Master), the lesson left unfinished (weakest element) and why you came back (Hour branch). Original text, not copied from any edition. Includes numerology (Life Path, karmic debt, missing numbers), an everyday-life example on every card, and a references list. Expert view adds the Na Yin detail, the Lo Shu grid and the step-by-step working.
+- **Western astrology** – tropical Sun/Moon/Rising and planets (astronomy-engine), synastry with birth-time sensitivity and current transits.
 - **Compatibility** – two charts compared by role (spouse, lover, friend, boss, team member, partner, child, parent, sibling). Includes a full 13-part compatibility report: ratings at a glance, how each person sees the other, element exchange, palace-to-palace interactions, spouse stars, zodiac and Western signs, Zi Wei cross-check, shared timing year by year, ratings by role, and advice.
 - **Guide** – analogies and the calculation steps behind every section.
 - English / 中文 switch, and a Simple / Expert view.

@@ -915,6 +915,19 @@ const PRESETS = {
 // Latitude (°N) per place — only the Western Ascendant needs it
 const PRESET_LAT = {"sg": 1.35, "kl": 3.14, "bj": 39.9, "tj": 39.13, "sh": 31.23, "cq": 29.56, "shijiazhuang": 38.04, "taiyuan": 37.87, "hohhot": 40.84, "shenyang": 41.8, "dalian": 38.91, "changchun": 43.82, "harbin": 45.8, "nanjing": 32.06, "suzhou": 31.3, "hangzhou": 30.27, "hefei": 31.82, "fuzhou": 26.07, "xiamen": 24.48, "nanchang": 28.68, "jinan": 36.65, "qingdao": 36.07, "zhengzhou": 34.75, "wuhan": 30.59, "changsha": 28.23, "guangzhou": 23.13, "shenzhen": 22.54, "nanning": 22.82, "haikou": 20.04, "chengdu": 30.57, "guiyang": 26.65, "kunming": 25.04, "lhasa": 29.65, "xian": 34.34, "lanzhou": 36.06, "xining": 36.62, "yinchuan": 38.49, "urumqi": 43.83, "kashgar": 39.47, "hk": 22.32, "mo": 22.2, "tp": 25.03, "jk": -6.21, "bk": 13.76, "tk": 35.68, "sy": -33.87, "ld": 51.51, "ny": 40.71};
 Object.keys(PRESET_LAT).forEach(k => { PRESETS[k].lat = PRESET_LAT[k]; });
+// IANA zone per place outside the hand-coded SG/MY and mainland-China rules: the browser's tz database supplies
+// historical offsets and daylight saving (London BST, New York EDT, Sydney AEDT, Hong Kong/Taiwan summer time, Tokyo 1948-51 ...)
+const PRESET_IANA = {hk:'Asia/Hong_Kong', mo:'Asia/Macau', tp:'Asia/Taipei', jk:'Asia/Jakarta', bk:'Asia/Bangkok', tk:'Asia/Tokyo', sy:'Australia/Sydney', ld:'Europe/London', ny:'America/New_York'};
+Object.keys(PRESET_IANA).forEach(k => { PRESETS[k].iana = PRESET_IANA[k]; });
+function ianaOffset(zone, y, m, d) {   // UTC offset in hours on that local date (noon), or null if the browser lacks the zone
+  try {
+    const g = Date.UTC(y, m - 1, d, 12);
+    const f = new Intl.DateTimeFormat('en-US', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric'});
+    const P = t => { const o = {}; f.formatToParts(t).forEach(p => { o[p.type] = +p.value; }); return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute); };
+    let o = P(g) - g; o = P(g - o) - (g - o);
+    return Number.isFinite(o) ? o / 3600e3 : null;
+  } catch (e) { return null; }
+}
 // Mainland China daylight saving 1986-1991 (dates per the IANA tz database)
 const CN_DST = {1986:[[5,4],[9,14]], 1987:[[4,12],[9,13]], 1988:[[4,17],[9,11]], 1989:[[4,16],[9,17]], 1990:[[4,15],[9,16]], 1991:[[4,14],[9,15]]};
 function histTz(preset, y, m, d) {
@@ -925,6 +938,7 @@ function histTz(preset, y, m, d) {
     const r = CN_DST[y];
     return r && v >= y * 10000 + r[0][0] * 100 + r[0][1] && v < y * 10000 + r[1][0] * 100 + r[1][1] ? 9 : null;
   }
+  if (p.iana) return y >= 1900 ? ianaOffset(p.iana, y, m, d) : null;
   if (p.hist !== 'sgmy') return null;
   if (v < 19050601) return 6 + 55.4 / 60;   // Singapore Mean Time
   if (v < 19330101) return 7;
@@ -1289,7 +1303,7 @@ function updateTz() {
   const hz = v.length === 3 ? histTz(key, ...v) : null;
   const tz = hz !== null ? hz : p.tz;
   $('#tz').value = +tz.toFixed(3);
-  $('#tznote').textContent = hz !== null && hz !== 8 ? (p.hist === 'cn' ? L('Auto-set: mainland China was on daylight saving (UTC+9) on this date.', '已自动设置：该日期中国大陆实行夏令时（UTC+9）。') : L(`Auto-set: ${p.name} used UTC+${+hz.toFixed(2)} on this date.`, `已自动设置：当时${CITY_ZH[key] || p.name}使用 UTC+${+hz.toFixed(2)}。`)) : '';
+  $('#tznote').textContent = hz !== null && hz !== p.tz ? (p.hist === 'cn' ? L('Auto-set: mainland China was on daylight saving (UTC+9) on this date.', '已自动设置：该日期中国大陆实行夏令时（UTC+9）。') : L(`Auto-set: ${p.name} used UTC${hz >= 0 ? '+' : ''}${+hz.toFixed(2)} on this date (daylight saving or historical offset).`, `已自动设置：当时${CITY_ZH[key] || p.name}使用 UTC${hz >= 0 ? '+' : ''}${+hz.toFixed(2)}（夏令时或历史时区）。`)) : '';
 }
 
 function setMode(m) {
@@ -4485,7 +4499,7 @@ function guideHtml() {
   h += G('inter', 'Combinations & clashes 合冲刑害',
     '<b>Chemistry between characters</b>. Combinations are magnets or marriages: they bond, and can also tie each other up. Clashes are head-on collisions between branches directly opposite each other on the 12-branch clock (子 Rat vs 午 Horse, 6 apart). Harms and punishments are quieter friction: misunderstandings and self-sabotage.',
     STEPS(['Stem combinations: 甲己, 乙庚, 丙辛, 丁壬, 戊癸 (each can transform into an element).', 'Branch: six clashes (opposites), six harmonies, three-harmony frames (e.g. 申子辰 Water), directional meetings (e.g. 亥子丑 Water), punishments and harms by fixed tables.', 'The life area affected = the pillars involved (e.g. Year × Month = background vs career).']) +
-    MATTERS(['A clash on your <b>Day branch</b> (spouse palace) from a year or decade often coincides with moves, relationship shifts or health watch-points.', 'Clashes aren\'t always bad: they also unlock "storage" branches (辰戌丑未) and create movement.']));
+    MATTERS(['A clash on your <b>Day branch</b> (spouse palace) from a year or decade often coincides with moves, relationship shifts or health watch-points.', 'Clashes aren\'t always bad: they also unlock "storage" branches (辰戌丑未) and create movement.', 'A harm (六害) is the weakest relation. The old zodiac rhymes (e.g. 白马怕青牛 bái mǎ pà qīng niú) look at the Year animal only and are folk custom, not a verdict.']));
 
   h += G('luck', 'Luck Pillars 大运 & annual pillars 流年',
     'If the natal chart is the <b>house</b>, Luck Pillars are the <b>seasons</b> it passes through: ten years of spring might suit a Wood house and dry out a Water one. Annual pillars are <b>each year\'s weather</b> inside that season.',
@@ -4556,6 +4570,10 @@ function guideHtml() {
     <tr><td>Qi Men now</td><td>Your two Day stems' palaces in the current chart: whose palace produces or controls whose (the present power balance), plus the relationship indicator palace (六合, 开门, 生门…).</td><td>10–15%</td></tr></table>
     <p>Score = 50 + 50 × weighted average of the five factors (each −1…+1).</p>` +
     MATTERS(['Spouse/lover: Day pillars + element exchange matter most.', 'Boss/team: Day Master roles + Month pillars (workplace palace).', 'Parent/child: Year ↔ Hour pillars (the parent and child palaces).', 'Business partner: element exchange — do you complete each other?']));
+  h += G('western', 'Western astrology 西方星座 — Sun, Moon, Rising and synastry',
+    'A <b>second map of the same person</b>, drawn from the sky instead of the calendar: the <b>Sun</b> is who you are at the core, the <b>Moon</b> is how you feel, the <b>Rising sign</b> is the front door others meet first.',
+    STEPS(['Positions are the real tropical-zodiac longitudes of Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn at your birth moment (astronomy-engine, checked against the Swiss Ephemeris to 0.01°).', 'The <b>Rising sign</b> comes from your birth time, longitude and <b>latitude</b> (the site fills latitude for each place).', 'Synastry compares planets between two charts by angle: conjunction 0°, sextile 60°, square 90°, trine 120°, opposition 180° (orbs 5–8°). Trines and sextiles flow, squares add friction, oppositions pull both ways.', 'Contacts are grouped into themes (core, emotional, attraction, communication, commitment, growth, first impression) and weighted by the role you pick, then turned into a 0–100 score.', '<b>Timing:</b> the Moon moves ~13° a day and the Rising sign changes every ~2 hours, so with an unknown birth time they are shown as ranges. Today\'s Saturn, Jupiter, Mars and Venus are compared with both charts as the "weather right now".']) +
+    MATTERS(['Sun and slow planets are reliable without a birth time; Moon and Rising are not.', 'The Western score is separate from the BaZi score and is a heuristic.']));
   h += `<h3>6 · Past life 前世 — the Book of Three Lives</h3>` + pastLifeGuide();
   h += `<p class="muted small">All ratings are simplified rules of thumb so you can learn the logic. Experienced practitioners weigh many more factors and schools disagree, so treat this as a structured way to reflect, not a forecast.</p>`;
   return h;
@@ -4674,7 +4692,7 @@ function guideHtmlZh() {
   h += G('inter', '合、冲、刑、害',
     '<b>字与字之间的化学反应</b>。合像磁铁或婚姻：结合在一起，也可能互相牵绊。冲是十二地支钟面上正对面（相隔 6 位，如子鼠对午马）的正面碰撞。刑和害是较隐性的摩擦：误会与自我设限。',
     STEPS(['天干五合：甲己、乙庚、丙辛、丁壬、戊癸（可能化为某一行）。', '地支：六冲（对冲）、六合、三合局（如申子辰水）、三会方（如亥子丑水）、刑与害，均按固定表格。', '受影响的人生领域 = 所涉及的柱（如年 × 月 = 背景 vs 事业）。']) +
-    MATTERS(['流年或大运冲到你的<b>日支</b>（婚姻宫），常伴随搬迁、感情变化或健康需注意。', '冲不一定是坏事：它也能打开墓库（辰戌丑未），带来变动。']));
+    MATTERS(['流年或大运冲到你的<b>日支</b>（婚姻宫），常伴随搬迁、感情变化或健康需注意。', '冲不一定是坏事：它也能打开墓库（辰戌丑未），带来变动。', '害是几种关系中最弱的。“白马怕青牛”之类的生肖口诀只看年支，属民间旧俗，不是定论。']));
 
   h += G('luck', '大运与流年',
     '如果原局是<b>房子</b>，大运就是它经历的<b>季节</b>：十年的春天可能适合木屋，却让水屋变干。流年则是每个季节里<b>每一年的天气</b>。',
@@ -4745,6 +4763,10 @@ function guideHtmlZh() {
     <tr><td>奇门此刻</td><td>此刻盘中双方日干所在宫：谁生谁、谁克谁（当下的强弱关系），再加该关系的用神宫（六合、开门、生门……）。</td><td>10–15%</td></tr></table>
     <p>分数 = 50 + 50 × 五个因素的加权平均（每项 −1 到 +1）。</p>` +
     MATTERS(['配偶／恋人：日柱 + 五行互补最重要。', '上司／团队：日主角色 + 月柱（职场宫）。', '父母／子女：年柱 ↔ 时柱（父母宫与子女宫）。', '合伙人：五行互补——你们能否互相补足？']));
+  h += G('western', '西方星座——太阳、月亮、上升与合盘',
+    '<b>同一个人的第二张地图</b>，依据天空而非历法绘制：<b>太阳</b>是核心自我，<b>月亮</b>是内在感受，<b>上升星座</b>是别人最先看到的“大门”。',
+    STEPS(['位置取自出生时刻太阳、月亮、水星、金星、火星、木星、土星在回归黄道上的真实经度（astronomy-engine，已与瑞士星历表核对至 0.01°）。', '<b>上升星座</b>由出生时间、经度和<b>纬度</b>算出（网站已为每个地点预填纬度）。', '合盘按角度比较两张盘的行星：合 0°、六分 60°、刑 90°、拱 120°、冲 180°（容许度 5–8°）。拱与六分顺畅，刑带来摩擦，冲则双向拉扯。', '相位按主题归类（核心、情感、吸引、沟通、承诺、成长、第一印象），依你选的关系加权，换算成 0–100 分。', '<b>时机：</b>月亮每天约移动 13°，上升星座约每两小时换一个，所以出生时间不详时以范围显示。今日的土星、木星、火星、金星会与双方命盘比较，作为“此刻的天气”。']) +
+    MATTERS(['太阳和慢速行星不需要出生时间也可靠；月亮和上升则不然。', '西方分数与八字分数各自独立，属经验估算。']));
   h += `<h3>6 · 前世——《三世书》</h3>` + pastLifeGuide();
   h += `<p class="muted small">所有评分都是简化的经验规则，方便你学习其中的逻辑。资深命理师会考虑更多因素，各派也有分歧——请当作有条理的自我反思，而不是预言。</p>`;
   return h;
