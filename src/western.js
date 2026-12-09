@@ -174,7 +174,7 @@ function wTransits(c) {
 // ===== Rendering =====
 const wPos = (lon) => `${W_GLYPH[wSign(lon)]} ${wSignName(wSign(lon))} ${Math.floor(wDeg(lon))}°`;
 function wAspText(n, nm) {
-  const A = n.asp, a = `${L('your', '你的')} <b>${wBody(n.k1)}</b> ${wPos(n.la)}`, b = `${L(nm + "'s", nm + '的')} <b>${wBody(n.k2)}</b> ${wPos(n.lb)}`;
+  const A = n.asp, a = `${L('your', '你的')} <b>${wBody(n.k1)}</b> ${wPos(n.la)}`, b = `${L(nmPoss(nm), nm + '的')} <b>${wBody(n.k2)}</b> ${wPos(n.lb)}`;
   const meaning = A.a === 0 ? L('the two energies merge — intense, hard to ignore', '两股能量融合——强烈、无法忽视')
     : A.a === 120 ? L('flows with almost no effort', '轻松顺畅地流动')
     : A.a === 60 ? L('an easy, friendly exchange when you use it', '主动运用时是轻松友好的互动')
@@ -184,7 +184,7 @@ function wAspText(n, nm) {
 }
 function wSignText(n, nm) {
   const ea = L(W_ELEM[n.sa % 4], W_ELEM_ZH[n.sa % 4]), eb = L(W_ELEM[n.sb % 4], W_ELEM_ZH[n.sb % 4]);
-  return `${L('your', '你的')} <b>${wBody(n.k)}</b> ${W_GLYPH[n.sa]} ${wSignName(n.sa)} (${ea}) · ${L(nm + "'s", nm + '的')} ${W_GLYPH[n.sb]} ${wSignName(n.sb)} (${eb}) — ${n.fit > 0.3 ? L('same or friendly elements: natural ease', '同象或相容元素：天然合拍') : L('different elements: you need to translate each other', '元素不同：需要彼此“翻译”')}`;
+  return `${L('your', '你的')} <b>${wBody(n.k)}</b> ${W_GLYPH[n.sa]} ${wSignName(n.sa)} (${ea}) · ${L(nmPoss(nm), nm + '的')} ${W_GLYPH[n.sb]} ${wSignName(n.sb)} (${eb}) — ${n.fit > 0.3 ? L('same or friendly elements: natural ease', '同象或相容元素：天然合拍') : L('different elements: you need to translate each other', '元素不同：需要彼此“翻译”')}`;
 }
 function wSummaryRow(c, who) {
   const m = c.pos.Moon, moon = c.known || c.moonRange.sure ? `${W_GLYPH[wSign(m)]} ${wSignName(wSign(m))}` : c.moonRange.signs.map(s => `${W_GLYPH[s]} ${wSignName(s)}`).join(L(' or ', ' 或 '));
