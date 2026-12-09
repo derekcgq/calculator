@@ -147,8 +147,10 @@ function calculate(scroll = true) {
   const zw = inp.noHour ? ZW_STUB : computeZiwei(inp, bazi, queryDate);
   const qmBirth = inp.noHour ? QM_STUB : computeQimen(inp.wall, inp.tz, inp.lon, inp.useTST, inp.ziRule);
   const qmNow = computeQimen(inp.qwall, inp.qtz, inp.lon, inp.useTST, inp.ziRule);
+  // Compatibility uses a location-neutral 'now' chart (standard clock time of the device's own time zone), so it does not move when the main chart's birthplace changes or when you swap you and them
+  const qmNowC = computeQimen(inp.qwall, inp.qtz, inp.qtz * 15, false, inp.ziRule);
   const qYear = new Date(qUtc + 8 * 3600e3).getUTCFullYear();
-  STATE = {inp, bazi, zw, qmBirth, qmNow, qYear, qmView: inp.noHour ? 'now' : (STATE && STATE.qmView) || 'birth'};
+  STATE = {inp, bazi, zw, qmBirth, qmNow, qmNowC, qYear, qmView: inp.noHour ? 'now' : (STATE && STATE.qmView) || 'birth'};
   render();
   $('#results').hidden = false;
   { const cur = location.hash.slice(1); showTab(!cur || (cur === 'guide' && scroll) ? 'summary' : cur); }

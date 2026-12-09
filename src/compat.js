@@ -274,9 +274,9 @@ function runCompat() {
   let Bzw = null;
   if (!notime) { try { Bzw = computeZiwei(inB, B, new Date()); } catch (e) {} }
   STATE.compatB = {B, Bzw, v};
-  const r = computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNow, B, Bzw, v.purpose, !notime);
+  const r = computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNowC, B, Bzw, v.purpose, !notime);
   // all-purpose summary
-  const all = Object.keys(PURPOSES).map(k => ({k, s: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNow, B, Bzw, k, !notime).score}));
+  const all = Object.keys(PURPOSES).map(k => ({k, s: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNowC, B, Bzw, k, !notime).score}));
   let slots = null;
   if (notime) {
     slots = [];
@@ -284,7 +284,7 @@ function runCompat() {
       try {
         const I = {...inB, wall: [inB.wall[0], inB.wall[1], inB.wall[2], sl.mid[0], sl.mid[1]], useTST: false};
         const Bs = computeBazi(I); let Zs = null; try { Zs = computeZiwei(I, Bs, new Date()); } catch (e) {}
-        slots.push({sl, score: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNow, Bs, Zs, v.purpose, true).score, hz: Bs.pillars[3].gz});
+        slots.push({sl, score: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNowC, Bs, Zs, v.purpose, true).score, hz: Bs.pillars[3].gz});
       } catch (e) {}
     });
   }
