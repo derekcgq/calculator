@@ -192,6 +192,23 @@ function computeCompat(A, Azw, qmNow, B, Bzw, purposeKey, hourKnown) {
   return {P, purposeKey, comp, W, score, verdict, notes, gAB, gBA};
 }
 
+// Spouse, lover, friend, partner and sibling are mutual relationships, so the score is the average of both viewpoints
+// (Zi Wei 飞化, Peach Blossom and the Hurting-Officer check are directional: they only look from one chart into the other).
+const COMPAT_SYM = ['spouse', 'lover', 'friend', 'partner', 'sibling'];
+function computeCompatSym(A, Azw, qm, B, Bzw, purpose, hkB) {
+  const r = computeCompat(A, Azw, qm, B, Bzw, purpose, hkB);
+  r.sym = false;
+  if (!COMPAT_SYM.includes(purpose) || !STATE) return r;
+  try {
+    const hkA = !(STATE.inp && STATE.inp.noHour);
+    const r2 = computeCompat(B, Bzw && Bzw.unknown ? null : Bzw, qm, A, Azw && Azw.unknown ? null : Azw, purpose, hkA);
+    r.scoreYou = r.score; r.scoreThem = r2.score; r.sym = true;
+    r.score = Math.round((r.score + r2.score) / 2);
+    r.verdict = r.score >= 75 ? 'Strong match' : r.score >= 60 ? 'Good match' : r.score >= 45 ? 'Workable — needs awareness' : 'Challenging — high friction';
+  } catch (e) {}
+  return r;
+}
+
 // ---------- UI ----------
 const SEC_LABEL = {dm:'Day Master roles 日主', el:'Element exchange 五行互补', br:'Pillar interactions 合冲', zw:'Zi Wei 飞化', qm:'Qi Men now 奇门'};
 function compatFormHtml() {
@@ -242,7 +259,7 @@ function swapCompat() {
   setPreset();
   if (them.place === 'custom') { $('#lon').value = them.lon; $('#tz').value = them.tz; $('#lat').value = them.lat; }
   // yours go into the compare form (initCompat reloads it from storage after calculate)
-  try { localStorage.setItem('fp-compat', JSON.stringify({purpose: $('#c-purpose').value, name: me.name, date: me.date, time: me.time, notime: me.notime, gender: me.gender, place: me.place, lon: me.lon, lat: me.lat, tz: me.tz})); } catch (e) {}
+  try { localStorage.setItem('fp-compat', JSON.stringify({purpose: ({boss: 'report', report: 'boss', parent: 'child', child: 'parent'})[$('#c-purpose').value] || $('#c-purpose').value, name: me.name, date: me.date, time: me.time, notime: me.notime, gender: me.gender, place: me.place, lon: me.lon, lat: me.lat, tz: me.tz})); } catch (e) {}
   calculate(false);
 }
 function runCompat() {
@@ -257,9 +274,9 @@ function runCompat() {
   let Bzw = null;
   if (!notime) { try { Bzw = computeZiwei(inB, B, new Date()); } catch (e) {} }
   STATE.compatB = {B, Bzw, v};
-  const r = computeCompat(STATE.bazi, STATE.zw, STATE.qmNow, B, Bzw, v.purpose, !notime);
+  const r = computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNow, B, Bzw, v.purpose, !notime);
   // all-purpose summary
-  const all = Object.keys(PURPOSES).map(k => ({k, s: computeCompat(STATE.bazi, STATE.zw, STATE.qmNow, B, Bzw, k, !notime).score}));
+  const all = Object.keys(PURPOSES).map(k => ({k, s: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNow, B, Bzw, k, !notime).score}));
   let slots = null;
   if (notime) {
     slots = [];
@@ -267,7 +284,7 @@ function runCompat() {
       try {
         const I = {...inB, wall: [inB.wall[0], inB.wall[1], inB.wall[2], sl.mid[0], sl.mid[1]], useTST: false};
         const Bs = computeBazi(I); let Zs = null; try { Zs = computeZiwei(I, Bs, new Date()); } catch (e) {}
-        slots.push({sl, score: computeCompat(STATE.bazi, STATE.zw, STATE.qmNow, Bs, Zs, v.purpose, true).score, hz: Bs.pillars[3].gz});
+        slots.push({sl, score: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNow, Bs, Zs, v.purpose, true).score, hz: Bs.pillars[3].gz});
       } catch (e) {}
     });
   }
@@ -280,6 +297,7 @@ function renderCompat(r, B, v, all, notime, slots, westHtml) {
   const mini = (X, who) => `<div class="cmini"><div class="lbl">${who}</div><div>${X.pillars.map((p, i) => (i === 3 && notime && who === nm) ? '<span class="muted">??</span>' : `${ch(p.gan)}${ch(p.zhi)}`).join(' ')}</div><div class="small x-expert">DM ${ch(X.dm)} ${EL_EN[X.dmEl]} · ${X.label.split(' ')[0]} ${X.label.split(' ').slice(1).join(' ')} · needs ${X.favourable.map(e => EL_EN[e]).join('/')}</div></div>`;
   let h = `<div class="card"><div class="cpair">${mini(A, L('You', '你'))}${mini(B, nm)}</div>
     <div class="cscore"><div class="ring" style="--p:${r.score}"><span>${r.score}</span></div><div><div class="big2">${L(r.verdict, VERDICT_TXT[r.verdict])}</div><div class="muted">${L(`${nm} as your <b>${purposeLabel(r.purposeKey)}</b>`, `${nm}作为你的<b>${purposeLabel(r.purposeKey)}</b>`)}</div>
+    ${r.sym ? `<div class="small muted">${L(`Mutual relationship: the score averages both viewpoints (from your side ${r.scoreYou}, from theirs ${r.scoreThem}), so swapping you and them gives the same result.`, `互相关系：分数取双方视角的平均（你的视角 ${r.scoreYou}，对方视角 ${r.scoreThem}），所以互换你与对方分数不变。`)}</div>` : ['boss', 'report', 'parent', 'child'].includes(r.purposeKey) ? `<div class="small muted">${L('This role is one-directional: it is scored from your side only. Swapping you and them turns boss ↔ team member and parent ↔ child.', '此关系有方向：只从你的角度计分。互换你与对方时，上司↔下属、父母↔子女会一并对调。')}</div>` : ''}
     ${notime ? `<div class="small muted">${L('Their birth time unknown — hour pillar and Zi Wei palaces for them are skipped.', '对方出生时间不详——不计算其时柱与紫微宫位。')}</div>` : ''}
     ${STATE.zw.unknown ? `<div class="small muted">${L('Your own birth time is unknown — your Hour pillar and Zi Wei palaces are left out, so this score rests on BaZi and Qi Men only.', '你自己的出生时间不详——不计算你的时柱与紫微宫位，此分数仅基于八字与奇门。')}</div>` : ''}</div></div>
     <div class="cbars x-expert">${Object.keys(SEC_LABEL).map(k => r.W[k] ? `<div class="cbar"><span>${secLabel(k)} <small class="muted">${Math.round(r.W[k] / Object.values(r.W).reduce((a, c) => a + c, 0) * 100)}%</small></span><div class="dbar"><div style="${r.comp[k] >= 0 ? `left:50%;width:${r.comp[k] * 50}%` : `left:${50 + r.comp[k] * 50}%;width:${-r.comp[k] * 50}%`}" class="${r.comp[k] >= 0 ? 'pos' : 'neg'}"></div></div></div>` : '').join('')}</div></div>`;
