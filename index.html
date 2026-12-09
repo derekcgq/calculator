@@ -2858,6 +2858,49 @@ function strengthBalanceCard() {
     <p class="small muted">${L('The gauge is an illustration, not a good-or-bad score: more strength is not automatically better, and weak does not automatically mean a follow structure. Combinations in the chart can also shift how an element behaves.', '仪表只是示意，不是吉凶分数：并非越强越好，身弱也不会自动成为从格。命局中的合也会改变五行的表现。')}</p></div>`;
 }
 </script>
+<script>// ---------- 财库 wealth vault: traditional reading, conditional (not a prediction) ----------
+const WV_VAULT = {0: ['未'], 1: ['戌'], 2: ['辰', '戌'], 3: ['丑'], 4: ['辰']};   // vault of each element; Earth is disputed (辰 or 戌)
+const WV_EL_ZH = ['木','火','土','金','水'];
+function wealthVaultCard() {
+  const b = STATE.bazi; if (!b || !b.seasonal || !b.pillars) return '';
+  const dmE = b.dmEl, wltE = (dmE + 2) % 5;
+  const eN = e => L(EL_EN[e], WV_EL_ZH[e]);
+  const ps = b.pillars, cand = WV_VAULT[wltE];
+  const pn = p => L(p.en, p.zh);
+  const wStemsOf = z => HIDDEN[z].split('').filter(h => stemEl(h) === wltE);
+  const shown = ps.filter((p, i) => i !== 2 && stemEl(p.gan) === wltE);        // Wealth on a Heavenly Stem
+  const trueV = ps.filter(p => cand.includes(p.zhi));                          // true 财库 pillars
+  const kuCai = ps.filter(p => '辰戌丑未'.includes(p.zhi) && !cand.includes(p.zhi) && wStemsOf(p.zhi).length);
+  const own = SEASON_MULT[seasonRel(b.dmEl, b.seasonEl)];
+  const total = b.seasonal.reduce((x, y) => x + y, 0) - own;
+  const share = b.seasonal[wltE] / total;
+  const monthZ = ps[1].zhi;
+  const fav = (b.favourable || []).includes(wltE);
+  const t1 = share >= 0.2, t2 = b.ratio >= 0.35, t3 = fav;
+  const chk = (ok, en, zh) => `<li>${ok ? '✅' : '▫️'} ${L(en, zh)}</li>`;
+  let body = '';
+  if (trueV.length) {
+    const vs = trueV.map(p => `<b>${p.zhi}</b> (${pn(p)})`).join(L(' and ', '、'));
+    const strongV = trueV.some(p => p.monthCmd || (b.seasonEl === 2 && '辰戌丑未'.includes(p.zhi)));
+    body += `<p class="small">${L(`Your ${eN(wltE)} Wealth has a vault in your chart: ${vs}. ${strongV ? 'It sits in an Earth-season month, so it is read as a <b>strong vault 库</b>.' : 'It is not in an Earth-season month, so it may be a weaker <b>grave 墓</b> rather than a lively vault — the schools differ.'}`,
+      `你的${eN(wltE)}财星在命局有库：${vs}。${strongV ? '它在土旺月令，按传统视为<b>旺库</b>。' : '它不在土旺月令，可能偏向<b>墓</b>而非有力之库——各派看法不一。'}`)}</p>`;
+  } else {
+    body += `<p class="small">${L(`No true vault for your ${eN(wltE)} Wealth: the branch ${cand.join(' / ')} does not appear in your chart.`, `你的${eN(wltE)}财星没有真正的财库：命局中未见 ${cand.join('／')}。`)}</p>`;
+  }
+  if (kuCai.length) body += `<p class="small">${L('Other storage branches that merely hide Wealth (库财, not the true vault): ', '其他只是藏有财星的库（库财，非真正财库）：')}${kuCai.map(p => `<b>${p.zhi}</b> (${pn(p)}, ${wStemsOf(p.zhi).join('')})`).join(', ')}</p>`;
+  body += `<p class="small">${shown.length ? L(`Wealth <b>shows</b> on a stem (${shown.map(p => pn(p) + ' ' + p.gan).join(', ')}): it is out in the open, so a clash tends to hurt its root rather than open anything.`, `财星<b>透干</b>（${shown.map(p => pn(p) + p.gan).join('、')}）：财已显露，冲通常伤其根，而不是开库。`) : L('Wealth stays <b>hidden</b> (no Wealth stem shows): the storage idea applies more directly.', '财星<b>藏而不透</b>（天干无财）：库的说法较直接适用。')}</p>
+    <div class="small muted">${L('Three tests the teachers use:', '老师们常用的三项检验：')}</div>
+    <ul class="small" style="margin:4px 0">${chk(t1, `Wealth is strong enough (about ${Math.round(share * 100)}% of the chart)`, `财星够旺（约占命局 ${Math.round(share * 100)}%）`)}${chk(t2, 'The Day Master can carry it (support ' + Math.round(b.ratio * 100) + '%)', '日主担得起（支持 ' + Math.round(b.ratio * 100) + '%）')}${chk(t3, `${eN(wltE)} is a favourable element for this chart`, `${eN(wltE)}是此盘的喜用`)}</ul>`;
+  if (trueV.length) {
+    const clz = trueV.map(p => BRANCHES[(BRANCHES.indexOf(p.zhi) + 6) % 12]);
+    const strongV = trueV.some(p => p.monthCmd || (b.seasonEl === 2 && '辰戌丑未'.includes(p.zhi)));
+    const open = strongV && !shown.length && fav;
+    body += `<p class="small"><b>${L('If a year or luck pillar clashes the vault', '若流年或大运冲库')} (${clz.join('/')})</b>: ${open ? L('the traditional reading calls this opening the vault — a possible time for stored resources to come out, though it still needs the three tests above.', '传统上称为开库——储存的资源有机会出来，但仍需上面三项检验。') : L('the conditions are not all met (strong vault, Wealth hidden, Wealth favourable), so the clash is read as shaking the root rather than opening a vault.', '条件未全部满足（库旺、财藏、财为喜），因此冲更像动摇根基，而不是开库。')}</p>`;
+  }
+  return `<div class="card"><h4>🏦 ${L('Wealth vault 财库', '财库')}</h4>${body}
+    <p class="small muted">${L('A traditional reading, not a prediction: having a vault only sets the conditions — strong Wealth, a Day Master that can carry it and the right timing still matter. Schools disagree (for Earth, the vault is 辰 or 戌 depending on the teacher; both are shown). Not financial advice.', '传统论法，并非预测：有库只是具备条件——还要财旺、身能担财和合适的时机。各派说法不同（土的库有辰、戌两说，这里两者都列出）。不构成财务建议。')}</p></div>`;
+}
+</script>
 <script>// ===== Narrative reading 解读 (EN / 中文) =====
 const ROLE_PHRASE = {peer:'self-reliance, confidence and allies', output:'creativity, expression and turning ideas into tangible output', wealth:'wealth and opportunities', officer:'authority, career structure and pressure', resource:'vital fuel, learning and strategic backing'};
 const ROLE_PHRASE_ZH = {peer:'自信、独立与伙伴', output:'创意、表达，把想法化为实际成果', wealth:'财富与机会', officer:'权威、事业架构与压力', resource:'能量来源、学习与策略后援'};
@@ -3799,6 +3842,7 @@ function simpleHtml() {
     L('Use it as a memorable picture of your style, not a verdict.', '把它当作记住自己风格的图像，而不是定论。'));
 
   h += strengthBalanceCard();
+  h += wealthVaultCard();
   h += relNatalCard();
   h += westernOwnCard();
 
@@ -4577,7 +4621,7 @@ function guideHtml() {
   h += G('inter', 'Combinations & clashes 合冲刑害',
     '<b>Chemistry between characters</b>. Combinations are magnets or marriages: they bond, and can also tie each other up. Clashes are head-on collisions between branches directly opposite each other on the 12-branch clock (子 Rat vs 午 Horse, 6 apart). Harms and punishments are quieter friction: misunderstandings and self-sabotage.',
     STEPS(['Stem combinations: 甲己, 乙庚, 丙辛, 丁壬, 戊癸 (each can transform into an element).', 'Branch: six clashes (opposites), six harmonies, three-harmony frames (e.g. 申子辰 Water), directional meetings (e.g. 亥子丑 Water), punishments and harms by fixed tables.', 'The life area affected = the pillars involved (e.g. Year × Month = background vs career).']) +
-    MATTERS(['A clash on your <b>Day branch</b> (spouse palace) from a year or decade often coincides with moves, relationship shifts or health watch-points.', 'Clashes aren\'t always bad: they also unlock "storage" branches (辰戌丑未) and create movement.', 'A harm (六害) is the weakest relation. The old zodiac rhymes (e.g. 白马怕青牛 bái mǎ pà qīng niú) look at the Year animal only and are folk custom, not a verdict.']));
+    MATTERS(['A clash on your <b>Day branch</b> (spouse palace) from a year or decade often coincides with moves, relationship shifts or health watch-points.', 'Clashes aren\'t always bad — they create movement. Traditionally a clash can "open" a storage branch (辰戌丑未), but only if it is a strong vault, its content is hidden and favourable; otherwise it just shakes the root. Treat it as a tradition, not a prediction.', 'A harm (六害) is the weakest relation. The old zodiac rhymes (e.g. 白马怕青牛 bái mǎ pà qīng niú) look at the Year animal only and are folk custom, not a verdict.']));
 
   h += G('luck', 'Luck Pillars 大运 & annual pillars 流年',
     'If the natal chart is the <b>house</b>, Luck Pillars are the <b>seasons</b> it passes through: ten years of spring might suit a Wood house and dry out a Water one. Annual pillars are <b>each year\'s weather</b> inside that season.',
@@ -4770,7 +4814,7 @@ function guideHtmlZh() {
   h += G('inter', '合、冲、刑、害',
     '<b>字与字之间的化学反应</b>。合像磁铁或婚姻：结合在一起，也可能互相牵绊。冲是十二地支钟面上正对面（相隔 6 位，如子鼠对午马）的正面碰撞。刑和害是较隐性的摩擦：误会与自我设限。',
     STEPS(['天干五合：甲己、乙庚、丙辛、丁壬、戊癸（可能化为某一行）。', '地支：六冲（对冲）、六合、三合局（如申子辰水）、三会方（如亥子丑水）、刑与害，均按固定表格。', '受影响的人生领域 = 所涉及的柱（如年 × 月 = 背景 vs 事业）。']) +
-    MATTERS(['流年或大运冲到你的<b>日支</b>（婚姻宫），常伴随搬迁、感情变化或健康需注意。', '冲不一定是坏事：它也能打开墓库（辰戌丑未），带来变动。', '害是几种关系中最弱的。“白马怕青牛”之类的生肖口诀只看年支，属民间旧俗，不是定论。']));
+    MATTERS(['流年或大运冲到你的<b>日支</b>（婚姻宫），常伴随搬迁、感情变化或健康需注意。', '冲不一定是坏事，它会带来变动。传统上冲可以“开”库（辰戌丑未），但须库旺、所藏之物未透干且为喜用；否则只是动摇根基。这是传统说法，不是预测。', '害是几种关系中最弱的。“白马怕青牛”之类的生肖口诀只看年支，属民间旧俗，不是定论。']));
 
   h += G('luck', '大运与流年',
     '如果原局是<b>房子</b>，大运就是它经历的<b>季节</b>：十年的春天可能适合木屋，却让水屋变干。流年则是每个季节里<b>每一年的天气</b>。',

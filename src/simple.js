@@ -80,6 +80,7 @@ function simpleHtml() {
     L('Use it as a memorable picture of your style, not a verdict.', '把它当作记住自己风格的图像，而不是定论。'));
 
   h += strengthBalanceCard();
+  h += wealthVaultCard();
   h += relNatalCard();
   h += westernOwnCard();
 
