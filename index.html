@@ -2044,7 +2044,7 @@ function runCompat() {
   $('#c-err').textContent = '';
   const v = {purpose: $('#c-purpose').value, name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, lat: $('#c-lat').value, tz: $('#c-tz').value};
   try { localStorage.setItem('fp-compat', JSON.stringify(v)); } catch (e) {}
-  const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: STATE.inp.useTST, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule, noHour: notime};
+  const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: $('#tst').checked, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule, noHour: notime};
   const B = computeBazi(inB);
   let Bzw = null;
   if (!notime) { try { Bzw = computeZiwei(inB, B, new Date()); } catch (e) {} }
