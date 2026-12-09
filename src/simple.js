@@ -79,6 +79,7 @@ function simpleHtml() {
   h += C('🐾', L('Your animal archetype', '你的动物原型'), 'info', L('Drawn from your own chart — no ranking', '来自你自己的命盘——不分等级'), animalBody(),
     L('Use it as a memorable picture of your style, not a verdict.', '把它当作记住自己风格的图像，而不是定论。'));
 
+  h += strengthBalanceCard();
   h += relNatalCard();
   h += westernOwnCard();
 
