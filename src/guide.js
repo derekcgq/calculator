@@ -49,7 +49,7 @@ function guideHtml() {
 
   h += G('elements', 'Five Elements 五行 & their balance',
     'A <b>recipe or an ecosystem</b>. Wood feeds Fire, Fire makes Earth (ash), Earth bears Metal, Metal carries Water (condensation), Water nourishes Wood: that\'s the <b>generating cycle</b>. Wood breaks Earth, Earth dams Water, Water quenches Fire, Fire melts Metal, Metal chops Wood: that\'s the <b>controlling cycle</b>. A good chart is like a good dish: nothing missing, nothing overpowering.',
-    STEPS(['Every stem counts 1 point of its element.', 'Each branch adds its hidden stems by weight (60/30/10).', 'The <b>month branch counts double</b>, because the season is the oven temperature for the whole dish.', 'The percentages are each element\'s share of the total. "x/8" is the simple count of the 8 visible characters, for comparison.']) +
+    STEPS(['Every stem counts 1 point of its element.', 'Each branch adds its hidden stems by weight (60/30/10; two stems 70/30; one stem 100%). Some teaching charts use 50/30/20 for 丑辰未戌 and 70/20/10 for 申 — schools differ, and this tool keeps one simple scale.', 'The <b>month branch counts double</b>, because the season is the oven temperature for the whole dish.', 'The percentages are each element\'s share of the total. "x/8" is the simple count of the 8 visible characters, for comparison.']) +
     MATTERS(['An element above ~35% dominates the chart; one near 0% is a gap that the right Luck Pillar or year can fill.', 'Balance matters more than having "lucky" elements.']));
 
   h += G('strength', 'Day Master strength 身强身弱 & useful elements 用神',
