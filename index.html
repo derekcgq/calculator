@@ -2057,7 +2057,7 @@ function runCompat() {
     slots = [];
     HR_SLOTS.forEach(sl => {
       try {
-        const I = {...inB, wall: [inB.wall[0], inB.wall[1], inB.wall[2], sl.mid[0], sl.mid[1]], useTST: false};
+        const I = {...inB, wall: [inB.wall[0], inB.wall[1], inB.wall[2], sl.mid[0], sl.mid[1]], useTST: false, noHour: false};
         const Bs = computeBazi(I); let Zs = null; try { Zs = computeZiwei(I, Bs, new Date()); } catch (e) {}
         slots.push({sl, score: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNowC, Bs, Zs, v.purpose, true).score, hz: Bs.pillars[3].gz});
       } catch (e) {}
