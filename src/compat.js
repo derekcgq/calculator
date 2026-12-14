@@ -184,6 +184,7 @@ function computeCompat(A, Azw, qmNow, B, Bzw, purposeKey, hourKnown) {
   comp.qm = Math.max(-1, Math.min(1, qm));
 
   const W = {...P.w};
+  W.qm = 0;                       // the Qi Men chart for 'now' is shown for timing only, so the score stays the same all day
   if (!Azw) { W.zw = 0; }
   const wt = Object.values(W).reduce((a, c) => a + c, 0);
   const raw = Object.keys(W).reduce((a, k) => a + comp[k] * W[k], 0) / wt;
@@ -210,7 +211,7 @@ function computeCompatSym(A, Azw, qm, B, Bzw, purpose, hkB) {
 }
 
 // ---------- UI ----------
-const SEC_LABEL = {dm:'Day Master roles 日主', el:'Element exchange 五行互补', br:'Pillar interactions 合冲', zw:'Zi Wei 飞化', qm:'Qi Men now 奇门'};
+const SEC_LABEL = {dm:'Day Master roles 日主', el:'Element exchange 五行互补', br:'Pillar interactions 合冲', zw:'Zi Wei 飞化', qm:'Qi Men now 奇门 (timing only, not in the score)'};
 function compatFormHtml() {
   const opts = Object.keys(PURPOSES).map(k => `<option value="${k}">${purposeLabel(k)}</option>`).join('');
   const places = placeOptions();
@@ -221,6 +222,7 @@ function compatFormHtml() {
     <label>${L('Birth date', '出生日期')}<input type="date" id="c-date"></label>
     <label>${L('Birth time', '出生时间')}<input type="time" id="c-time"></label>
     <label class="chk"><input type="checkbox" id="c-notime"> ${L('Time unknown', '时间不详')}</label>
+    <label id="c-hintw" style="display:none">${L('Hint about the time', '时间线索')}<select id="c-hint"><option value="">${L('None — list all 12 hours', '无——列出全部12个时辰')}</option><option value="sunset">${L('After sunset 太阳下山之后', '太阳下山之后')}</option></select></label>
     <label>${L('Gender', '性别')}<select id="c-gender"><option value="m">${T('male')}</option><option value="f">${T('female')}</option></select></label>
     <label>${L('Birthplace', '出生地')}<select id="c-place">${places}</select></label>
     <label>${L('Longitude °E', '经度 °E')}<input type="number" step="0.01" id="c-lon"></label>
@@ -236,9 +238,9 @@ function initCompat() {
     if (p.tz !== null) { const v = $('#c-date').value.split('-').map(Number); const hz = v.length === 3 ? histTz($('#c-place').value, ...v) : null; $('#c-tz').value = +(hz !== null ? hz : p.tz).toFixed(3); }
     $('#c-lon').readOnly = $('#c-lat').readOnly = $('#c-place').value !== 'custom'; };
   $('#c-place').onchange = cp; $('#c-date').onchange = cp;
-  $('#c-notime').onchange = () => { $('#c-time').disabled = $('#c-notime').checked; };
+  $('#c-notime').onchange = () => { $('#c-time').disabled = $('#c-notime').checked; $('#c-hintw').style.display = $('#c-notime').checked ? '' : 'none'; };
   let s = null; try { s = JSON.parse(localStorage.getItem('fp-compat') || 'null'); } catch (e) {}
-  if (s) { ['purpose','name','date','time','gender','place'].forEach(k => { if (s[k] !== undefined) $('#c-' + k).value = s[k]; }); $('#c-notime').checked = !!s.notime; $('#c-time').disabled = !!s.notime; }
+  if (s) { ['purpose','name','date','time','gender','place'].forEach(k => { if (s[k] !== undefined) $('#c-' + k).value = s[k]; }); $('#c-notime').checked = !!s.notime; $('#c-time').disabled = !!s.notime; $('#c-hint').value = s.hint || ''; $('#c-hintw').style.display = s.notime ? '' : 'none'; }
   else $('#c-place').value = 'sg';
   cp(); if (s && s.place === 'custom') { $('#c-lon').value = s.lon; $('#c-tz').value = s.tz; if (s.lat !== undefined) $('#c-lat').value = s.lat; }
   $('#c-go').onclick = runCompat;
@@ -262,12 +264,24 @@ function swapCompat() {
   try { localStorage.setItem('fp-compat', JSON.stringify({purpose: ({boss: 'report', report: 'boss', parent: 'child', child: 'parent'})[$('#c-purpose').value] || $('#c-purpose').value, name: me.name, date: me.date, time: me.time, notime: me.notime, gender: me.gender, place: me.place, lon: me.lon, lat: me.lat, tz: me.tz})); } catch (e) {}
   calculate(false);
 }
+
+// Sunset in local solar time (hours) from astronomy-engine, used to narrow an unknown birth hour to "after sunset"
+function sunsetSolar(y, m, d, lat, lon, tz) {
+  try {
+    const A = window.Astronomy; if (!A || isNaN(lat) || isNaN(lon)) return null;
+    const start = new Date(Date.UTC(y, m - 1, d, 0, 0) - tz * 3600000);
+    const t = A.SearchRiseSet(A.Body.Sun, new A.Observer(lat, lon, 0), -1, start, 1); if (!t) return null;
+    const u = t.date, h = u.getUTCHours() + u.getUTCMinutes() / 60 + u.getUTCSeconds() / 3600 + lon / 15;
+    return ((h % 24) + 24) % 24;
+  } catch (e) { return null; }
+}
+const hhmm = h => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
 function runCompat() {
   if (!STATE) return;
   const d = $('#c-date').value, notime = $('#c-notime').checked, t = notime ? '12:00' : $('#c-time').value;
   if (!d || !t) { $('#c-err').textContent = L('Enter their birth date (and time, or tick "Time unknown").', '请输入对方的出生日期（和时间，或勾选“时间不详”）。'); return; }
   $('#c-err').textContent = '';
-  const v = {purpose: $('#c-purpose').value, name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, lat: $('#c-lat').value, tz: $('#c-tz').value};
+  const v = {purpose: $('#c-purpose').value, name: $('#c-name').value, date: d, time: $('#c-time').value, notime, gender: $('#c-gender').value, place: $('#c-place').value, lon: $('#c-lon').value, lat: $('#c-lat').value, tz: $('#c-tz').value, hint: notime ? $('#c-hint').value : ''};
   try { localStorage.setItem('fp-compat', JSON.stringify(v)); } catch (e) {}
   const inB = {wall: [...d.split('-').map(Number), ...t.split(':').map(Number)], tz: parseFloat(v.tz), lon: parseFloat(v.lon), useTST: $('#tst').checked, gender: v.gender === 'm' ? 1 : 0, ziRule: STATE.inp.ziRule, noHour: notime};
   const B = computeBazi(inB);
@@ -280,11 +294,16 @@ function runCompat() {
   let slots = null;
   if (notime) {
     slots = [];
+    const ss = v.hint === 'sunset' ? sunsetSolar(...d.split('-').map(Number), parseFloat(v.lat), parseFloat(v.lon), parseFloat(v.tz)) : null;
+    if (ss !== null) slots.meta = {sunset: ss};
     HR_SLOTS.forEach(sl => {
+      // "After sunset": keep the hours that still have time between sunset and 23:00 (midnight is unlikely — people would say "midnight")
+      let ov = 1;
+      if (ss !== null) { ov = sl.bi === 0 ? 0 : Math.max(0, Math.min(sl.to, 23) - Math.max(sl.from, ss)); if (ov <= 0) return; }
       try {
         const I = {...inB, wall: [inB.wall[0], inB.wall[1], inB.wall[2], sl.mid[0], sl.mid[1]], useTST: false, noHour: false};
         const Bs = computeBazi(I); let Zs = null; try { Zs = computeZiwei(I, Bs, new Date()); } catch (e) {}
-        slots.push({sl, score: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNowC, Bs, Zs, v.purpose, true).score, hz: Bs.pillars[3].gz});
+        slots.push({sl, ov, score: computeCompatSym(STATE.bazi, STATE.zw, STATE.qmNowC, Bs, Zs, v.purpose, true).score, hz: Bs.pillars[3].gz});
       } catch (e) {}
     });
   }
@@ -305,6 +324,8 @@ function renderCompat(r, B, v, all, notime, slots, westHtml) {
     const sc = slots.map(x => x.score), lo = Math.min(...sc), hi = Math.max(...sc);
     h += `<div class="card"><h4>${L('Score by their possible birth hour', '按对方可能的出生时辰看分数')}</h4>
       <p class="small muted">${L(`Since their birth time is unknown, the score above leaves their Hour pillar and Zi Wei out. If you add each possible hour, the score ranges from <b>${lo}</b> to <b>${hi}</b>.`, `由于对方出生时间不详，上方分数不含其时柱与紫微。若逐个加入可能的时辰，分数范围为 <b>${lo}</b> 至 <b>${hi}</b>。`)}</p>
+      ${slots.meta ? (() => { const tw = slots.reduce((a, x) => a + x.ov, 0), wa = Math.round(slots.reduce((a, x) => a + x.ov * x.score, 0) / tw);
+        return `<p class="small">${L(`<b>Hint: after sunset</b> (about ${hhmm(slots.meta.sunset)} solar time at their birthplace). Only the hours that still have time between sunset and 23:00 are kept; midnight is left out because people would say "midnight" instead. Weighted by how much of each hour falls after sunset, the score is about <b>${wa}</b>. It is only a rough guide to the likeliest hour.`, `<b>线索：太阳下山之后</b>（出生地当地太阳时约 ${hhmm(slots.meta.sunset)}）。只保留日落到 23:00 之间还有时间的时辰；子时（午夜）不计，因为人们会说“半夜”而不是“太阳下山之后”。按每个时辰落在日落之后的时间长短加权，分数约 <b>${wa}</b>。这只是判断最可能时辰的粗略参考。`)}</p>`; })() : ''}
       <div class="roles">${slots.map(x => `<span class="role"><span>${HR_BR[x.sl.bi]}${x.sl.from === 0 ? L(' (late)', '晚') : x.sl.from === 23 ? L(' (early)', '早') : ''} ${hrPad(x.sl.from)}–${hrPad(x.sl.to % 24)}h</span><b class="${x.score >= 60 ? 'up' : x.score < 45 ? 'down' : ''}">${x.score}</b></span>`).join('')}</div></div>`;
   }
   h += compatPlain(r, nm) + `<div class="x-expert">${ex('How the score is calculated', COMPAT_HOWTO)}</div>`;
@@ -314,7 +335,7 @@ function renderCompat(r, B, v, all, notime, slots, westHtml) {
     if (!ns.length) return;
     h += `<div class="card x-expert"><h4>${secLabel(sec)}</h4>${ns.map(n => `<div class="cnote">${tone(n.t === 'info' ? 'info' : n.t)}<div>${esc(n.x)}</div></div>`).join('')}</div>`;
   });
-  h += `<p class="muted small x-expert">${L('Method: BaZi 合婚 essentials (Day Master Ten-God role, element exchange, palace-to-palace combinations/clashes weighted by role), Zi Wei year-stem 飞化 between charts, and the Qi Men chart for the current time. Weights shift per role; scores are heuristic.', '方法：八字合婚要点（日主十神角色、五行互补、依关系加权的柱位合冲）、两盘之间的紫微年干飞化，以及此刻的奇门盘。权重随关系而变；分数为经验估算。')}</p>`;
+  h += `<p class="muted small x-expert">${L('Method: BaZi 合婚 essentials (Day Master Ten-God role, element exchange, palace-to-palace combinations/clashes weighted by role), Zi Wei year-stem 飞化 between charts, Weights shift per role; scores are heuristic. The Qi Men chart for the current moment is shown separately as timing only, so the score does not change with the time of day.', '方法：八字合婚要点（日主十神角色、五行互补、依关系加权的柱位合冲）、两盘之间的紫微年干飞化，以及此刻的奇门盘。权重随关系而变；分数为经验估算。')}</p>`;
   h += relCompatCard(STATE.bazi, B, nm) + stemComboCard(STATE.bazi, B, nm) + (westHtml || '');
   h += compatReportHtml(r, B, v, all, notime);
   $('#c-out').innerHTML = h;
@@ -323,5 +344,5 @@ function renderCompat(r, B, v, all, notime, slots, westHtml) {
   document.querySelectorAll('.role').forEach(b => b.onclick = () => { $('#c-purpose').value = b.dataset.k; runCompat(); });
 }
 
-const SEC_ZH = {dm:'日主角色', el:'五行互补', br:'柱位合冲', zw:'紫微飞化', qm:'奇门此刻'};
+const SEC_ZH = {dm:'日主角色', el:'五行互补', br:'柱位合冲', zw:'紫微飞化', qm:'奇门此刻（仅供参考，不计入分数）'};
 const secLabel = k => L(SEC_LABEL[k], SEC_ZH[k]);

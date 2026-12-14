@@ -152,7 +152,7 @@ const COMPAT_HOWTO = `<ul>
   <li><b>Element exchange</b> — does their chart supply what yours lacks, and vice versa? The most practical measure of "feeling good together".</li>
   <li><b>Pillar interactions</b> — combinations (bond) or clashes (friction) between the pillars that matter for this relationship.</li>
   <li><b>Zi Wei 飞化</b> — their birth-year transformations "fly" into your chart: Prosperity 禄 into a relevant palace = they bring benefit; Obstacle 忌 = a karmic lesson or burden.</li>
-  <li><b>Qi Men now</b> — the present dynamic only: who has the upper hand or is supporting whom <i>at this moment</i>. It changes every two hours.</li></ul>
+  <li><b>Qi Men now</b> — the present dynamic only: who has the upper hand or is supporting whom <i>at this moment</i>. It changes every two hours, so it is shown for timing only and is <b>not</b> part of the score.</li></ul>
   <p>The bars show each factor from −(red, friction) to +(green, support). The score is a weighted blend — weights change per role.</p>`;
 
 const ROLE_TIP = {
